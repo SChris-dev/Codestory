@@ -1,0 +1,131 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--void);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--void);
+  color: var(--ink);
+  overflow-x: hidden;
+  selection-background-color: rgba(0, 240, 255, 0.25);
+}
+
+::selection {
+  background: rgba(0, 240, 255, 0.26);
+  color: var(--ink);
+}
+
+#root {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Custom Terminal Cursor Activation (Desktop fine pointer only) */
+@media (pointer: fine) {
+  body.custom-cursor-active,
+  body.custom-cursor-active a,
+  body.custom-cursor-active button,
+  body.custom-cursor-active [role='button'],
+  body.custom-cursor-active input,
+  body.custom-cursor-active canvas {
+    cursor: none !important;
+  }
+}
+
+/* Keyboard Accessibility */
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* Subtle Cyber Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--void-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.28);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cyan);
+}
+
+/* Screen-Reader Only Utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Blinking Neovim Block Cursor (1Hz powered-on pulse) */
+@keyframes nvim-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+.nvim-block-cursor {
+  display: inline-block;
+  width: 0.56em;
+  height: 1.08em;
+  vertical-align: -0.16em;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan-glow);
+  animation: nvim-blink 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nvim-block-cursor {
+    animation: none;
+    opacity: 0.9;
+  }
+}
+
+/* Scroll Track Container */
+.scroll-track {
+  position: relative;
+  width: 100%;
+  height: 750vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.scroll-act-landmark {
+  position: relative;
+  width: 100%;
+  pointer-events: none;
+}

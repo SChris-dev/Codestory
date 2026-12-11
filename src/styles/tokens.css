@@ -1,0 +1,50 @@
+:root {
+  /* Core Spatial Surfaces */
+  --void: #05060a;
+  --void-deep: #020306;
+  --surface-0: rgba(10, 13, 22, 0.84);
+  --surface-1: rgba(15, 20, 34, 0.9);
+  --surface-2: rgba(22, 30, 48, 0.94);
+
+  /* Typography & Chrome Ink */
+  --ink: #f4f6fb;
+  --muted: #8b9bb4;
+  --gutter: #4b566b;
+
+  /* Pipeline Signal Accents */
+  --cyan: #00f0ff;
+  --cyan-soft: rgba(0, 240, 255, 0.14);
+  --cyan-glow: rgba(0, 240, 255, 0.42);
+  --amber: #ff9e00;
+  --amber-soft: rgba(255, 158, 0, 0.16);
+  --amber-glow: rgba(255, 158, 0, 0.42);
+  --emerald: #10f5a0;
+  --emerald-soft: rgba(16, 245, 160, 0.15);
+  --magenta: #ff3366;
+  --magenta-soft: rgba(255, 51, 102, 0.16);
+
+  /* Borders & Lines */
+  --border-dim: rgba(0, 240, 255, 0.18);
+  --border-hot: rgba(0, 240, 255, 0.72);
+  --border-amber: rgba(255, 158, 0, 0.42);
+  --hairline: rgba(244, 246, 251, 0.1);
+
+  /* Treesitter GLSL Syntax Highlighting */
+  --syn-keyword: #ff6ac1;
+  --syn-type: #00f0ff;
+  --syn-number: #ff9e00;
+  --syn-fn: #7ce8ff;
+  --syn-uniform: #bd93f9;
+  --syn-comment: #5b6982;
+  --syn-operator: #94a3b8;
+
+  /* Typography Families & Motion */
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-watermark: 'Space Mono', var(--font-mono);
+  --ease-cyber: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Layout Safe Margins */
+  --hud-top-h: 46px;
+  --hud-bottom-h: 42px;
+  --minimap-w: 58px;
+}
