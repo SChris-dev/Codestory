@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   background: rgba(7, 10, 18, 0.84);
-  border: 1px solid var(--border-dim);
+  border: 1px solid color-mix(in srgb, var(--pane-accent, #00f0ff) 38%, transparent);
   box-shadow:
     0 16px 36px rgba(0, 0, 0, 0.52),
     0 0 18px rgba(0, 240, 255, 0.06);
@@ -16,7 +16,7 @@
 }
 
 .paneShell:hover {
-  border-color: var(--border-hot);
+  border-color: var(--pane-accent, var(--border-hot));
   box-shadow:
     0 20px 44px rgba(0, 0, 0, 0.62),
     0 0 26px rgba(0, 240, 255, 0.14);
@@ -26,7 +26,7 @@
   position: absolute;
   font-size: 0.7rem;
   line-height: 1;
-  color: var(--cyan);
+  color: var(--pane-accent, var(--cyan));
   pointer-events: none;
   text-shadow: 0 0 8px var(--cyan-glow);
 }
@@ -92,7 +92,12 @@
   padding: 8px 10px;
 }
 
-/* Interactive buffer rows inside 3D spatial panes */
+.codeBlock {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
 .codeRow {
   display: flex;
   align-items: center;
@@ -139,15 +144,6 @@
   }
 }
 
-.caretCursor {
-  display: inline-block;
-  margin-left: 2px;
-  color: var(--amber);
-  font-weight: 800;
-  text-shadow: 0 0 8px var(--amber-glow);
-  animation: caretBlink 1s steps(2, start) infinite;
-}
-
 .caretCursorCyan {
   display: inline-block;
   margin-left: 2px;
@@ -173,6 +169,12 @@
   vertical-align: bottom;
 }
 
+.liveComment {
+  color: #7f8da6;
+  font-style: italic;
+  white-space: pre;
+}
+
 .lineNum {
   min-width: 22px;
   text-align: right;
@@ -180,84 +182,15 @@
   font-size: 0.62rem;
 }
 
-.execArrow {
-  width: 10px;
-  color: var(--cyan);
-  font-size: 0.62rem;
-}
-
-.hexAddr {
-  color: var(--muted);
-  font-size: 0.64rem;
-}
-
-.hexWord {
-  color: var(--amber);
-  font-weight: 600;
-}
-
-.floatCoord {
-  color: var(--cyan);
-  font-size: 0.63rem;
-}
-
-/* 4x4 Matrix Grid */
-.matrixGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.matrixRow {
-  display: grid;
-  grid-template-columns: 28px repeat(4, 1fr);
-  gap: 6px;
-  align-items: center;
-  padding: 3px 6px;
-  font-size: 0.68rem;
-  background: rgba(7, 10, 18, 0.68);
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition:
-    border-color 120ms ease,
-    background 120ms ease,
-    transform 120ms ease;
-}
-
-.matrixRow:hover,
-.matrixRow:focus-visible {
-  background: rgba(255, 158, 0, 0.14);
-  border-color: var(--amber);
-  transform: translateX(3px);
-}
-
-.axisTag {
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
-
-.matCell {
-  text-align: right;
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* Treesitter GLSL classes */
+/* Syntax highlighting classes */
 .synKeyword {
   color: var(--syn-keyword);
-}
-.synType {
-  color: var(--syn-type);
 }
 .synNumber {
   color: var(--syn-number);
 }
 .synFn {
   color: var(--syn-fn);
-}
-.synUniform {
-  color: var(--syn-uniform);
 }
 .synComment {
   color: var(--syn-comment);
@@ -267,167 +200,7 @@
   color: var(--emerald);
 }
 
-/* Act III IDE Diagnostics Table & Compact Triangle Coverage Matrix */
-.diagSummaryBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 4px 7px;
-  margin-bottom: 6px;
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-  background: rgba(4, 6, 12, 0.88);
-  border: 1px solid var(--hairline);
-  color: var(--muted);
-}
-
-.diagZeroErr {
-  color: var(--emerald);
-  font-weight: 700;
-}
-
-.diagWarnCount {
-  color: var(--amber);
-  font-weight: 700;
-}
-
-.diagFragCount {
-  color: var(--cyan);
-  font-weight: 700;
-}
-
-.diagTableHead {
-  display: grid;
-  grid-template-columns: 54px 34px 1fr;
-  gap: 6px;
-  padding: 2px 6px 3px;
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--gutter);
-  border-bottom: 1px solid var(--hairline);
-}
-
-.diagTableBody {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  margin-bottom: 6px;
-}
-
-.diagRow {
-  display: grid;
-  grid-template-columns: 54px 34px 1fr;
-  gap: 6px;
-  align-items: center;
-  width: 100%;
-  padding: 2.5px 6px;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  line-height: 1.38;
-  text-align: left;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition:
-    background 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
-}
-
-.diagRowCovered {
-  color: var(--ink);
-  background: rgba(0, 240, 255, 0.06);
-}
-
-.diagRowActive {
-  color: var(--ink);
-  background: rgba(255, 51, 102, 0.14);
-  border-left: 2px solid var(--magenta);
-}
-
-.diagRow:hover,
-.diagRow:focus-visible {
-  color: var(--ink);
-  background: rgba(255, 51, 102, 0.22);
-  border-color: var(--magenta);
-}
-
-.diagCode {
-  color: var(--magenta);
-  font-weight: 700;
-}
-
-.diagTri {
-  color: var(--amber);
-  font-weight: 700;
-}
-
-.diagDesc {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.triGrid {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
-  margin-bottom: 6px;
-}
-
-.triCell {
-  padding: 2px 1px;
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
-  text-align: center;
-  color: var(--muted);
-  background: rgba(8, 12, 22, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  transition:
-    color 120ms ease,
-    border-color 120ms ease,
-    background 120ms ease,
-    transform 120ms ease;
-}
-
-.triCellCovered {
-  color: var(--ink);
-  border-color: rgba(0, 240, 255, 0.42);
-  background: rgba(0, 240, 255, 0.14);
-}
-
-.triCell:hover,
-.triCell:focus-visible {
-  color: var(--void);
-  background: var(--magenta);
-  border-color: var(--magenta);
-  transform: scale(1.1);
-}
-
-.asciiBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 3px 7px;
-  font-size: 0.58rem;
-  background: rgba(4, 6, 12, 0.88);
-  border: 1px solid var(--hairline);
-  color: var(--muted);
-}
-
-.asciiLut {
-  color: var(--amber);
-  letter-spacing: 0.16em;
-}
-
-/* Act V High-Halation Phosphor-Green CRT Readout & Hardware VSync Verification Seal */
+/* Act V Phosphor CRT Readout & Diamond Seal */
 .phosphorCrtCard {
   margin-top: 8px;
   padding: 7px 9px;
@@ -493,7 +266,7 @@
   opacity: 0.9;
 }
 
-/* Narrative Headline & Act V Command Controls */
+/* Narrative Headline & Act V Controls */
 .narrativeHeadlineWrap {
   margin-bottom: 6px;
 }
@@ -582,32 +355,4 @@
   width: 128px;
   accent-color: var(--amber);
   cursor: ew-resize;
-}
-
-.shaderTabs {
-  display: flex;
-  gap: 4px;
-}
-
-.shaderTabBtn {
-  padding: 2px 6px;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  cursor: pointer;
-}
-
-.shaderTabActive {
-  color: var(--cyan);
-  border-color: var(--cyan);
-  background: rgba(0, 240, 255, 0.12);
-}
-
-.shaderScrollBox {
-  max-height: 230px;
-  overflow-y: auto;
-  padding-right: 4px;
 }

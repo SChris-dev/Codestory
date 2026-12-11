@@ -1,8 +1,14 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type CSSProperties, type ReactNode, type RefObject, useRef } from 'react';
 import * as THREE from 'three';
-import { pointerState, type SpatialPanePose, uiSettings } from '../engine/sceneState';
+import {
+  liveMatricesRef,
+  pointerState,
+  sceneState,
+  type SpatialPanePose,
+  uiSettings,
+} from '../engine/sceneState';
 import styles from './SpatialIdePane.module.css';
 
 interface SpatialIdePaneProps {
@@ -12,23 +18,24 @@ interface SpatialIdePaneProps {
   fileName: string;
   flags?: string;
   widthPx: number;
-  bezelWidth: number;
-  bezelHeight: number;
   accentColor?: string;
   headerExtra?: ReactNode;
   aboveBezel?: ReactNode;
   children: ReactNode;
 }
 
+const BASE_TAN = Math.tan((21 * Math.PI) / 180);
+const scratchEuler = new THREE.Euler();
+const scratchQuat = new THREE.Quaternion();
+const scratchAnchor = new THREE.Vector3();
+
 export function SpatialIdePane({
   poseGetter,
   portalRef,
   bufIndex,
   fileName,
-  flags = '[RO]',
+  flags = '',
   widthPx,
-  bezelWidth,
-  bezelHeight,
   accentColor = '#00f0ff',
   headerExtra,
   aboveBezel,
@@ -36,44 +43,9 @@ export function SpatialIdePane({
 }: SpatialIdePaneProps) {
   const groupRef = useRef<THREE.Group>(null);
   const domWrapRef = useRef<HTMLDivElement>(null);
-  const borderLineRef = useRef<THREE.Line>(null);
-  const backMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
-  // Build native THREE.Line primitive directly (avoids R3F 9.8.2 commitUpdate bug on <threeLine>)
-  const borderLine = useMemo(() => {
-    const hw = bezelWidth * 0.5;
-    const hh = bezelHeight * 0.5;
-    const pts = [
-      new THREE.Vector3(-hw, -hh, 0.01),
-      new THREE.Vector3(hw, -hh, 0.01),
-      new THREE.Vector3(hw, hh, 0.01),
-      new THREE.Vector3(-hw, hh, 0.01),
-      new THREE.Vector3(-hw, -hh, 0.01),
-    ];
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({
-      color: '#00f0ff',
-      transparent: true,
-      opacity: 0.5,
-      toneMapped: false,
-    });
-    return new THREE.Line(geo, mat);
-  }, [bezelHeight, bezelWidth]);
-
-  useEffect(() => {
-    const line = borderLineRef.current;
-    if (!line) return;
-    (line.material as THREE.LineBasicMaterial).color.set(accentColor);
-  }, [accentColor, borderLine]);
-
-  useEffect(() => {
-    return () => {
-      borderLine.geometry.dispose();
-      (borderLine.material as THREE.Material).dispose();
-    };
-  }, [borderLine]);
-
-  useFrame(() => {
+  // Camera-locked positioning runs right after CameraRig (-2) and before Drei Html (0)
+  useFrame((state) => {
     const grp = groupRef.current;
     if (!grp) return;
 
@@ -89,43 +61,40 @@ export function SpatialIdePane({
 
     if (!visible) return;
 
+    const cam = state.camera as THREE.PerspectiveCamera;
     const tiltOn =
       uiSettings.tiltEnabled && !uiSettings.reducedMotion && !pointerState.isFrozenMode;
-    const ptrRx = tiltOn ? -pointerState.dampedY * 0.08 : 0;
-    const ptrRy = tiltOn ? pointerState.dampedX * 0.11 : 0;
+    const ptrRx = tiltOn ? -pointerState.dampedY * 0.1 : 0;
+    const ptrRy = tiltOn ? pointerState.dampedX * 0.14 : 0;
 
-    grp.position.set(pose.x, pose.y, pose.z);
-    grp.rotation.set(pose.rotX + ptrRx, pose.rotY + ptrRy, pose.rotZ);
+    const halfW = Math.abs(pose.z) * BASE_TAN * cam.aspect;
+    const cardHalf = (widthPx / 200) * pose.scale;
+    const maxX = Math.max(0, halfW - cardHalf - 0.25);
+    const x = Math.max(-maxX, Math.min(maxX, pose.x));
+    const fovComp = BASE_TAN / Math.tan((cam.fov * Math.PI) / 360);
+    const vel = sceneState.scrollVelocity;
+
+    grp.position
+      .set(x * fovComp, (pose.y - vel * 0.18) * fovComp, pose.z * fovComp)
+      .applyMatrix4(cam.matrixWorld);
+
+    scratchEuler.set(pose.rotX + ptrRx + vel * 0.22, pose.rotY + ptrRy, pose.rotZ);
+    scratchQuat.setFromEuler(scratchEuler);
+    grp.quaternion.copy(cam.quaternion).multiply(scratchQuat);
     grp.scale.setScalar(pose.scale);
+    grp.updateMatrixWorld(true);
 
-    if (borderLineRef.current) {
-      (borderLineRef.current.material as THREE.LineBasicMaterial).opacity = pose.opacity * 0.6;
-    }
-    if (backMatRef.current) {
-      backMatRef.current.opacity = pose.opacity * 0.28;
-    }
-  });
+    // Export inner card edge in world space so LaserTraceLines fires cleanly from the card
+    scratchAnchor.set(x < 0 ? widthPx / 200 : -widthPx / 200, 0, 0).applyMatrix4(grp.matrixWorld);
+    liveMatricesRef.paneAnchor[0] = scratchAnchor.x;
+    liveMatricesRef.paneAnchor[1] = scratchAnchor.y;
+    liveMatricesRef.paneAnchor[2] = scratchAnchor.z;
+  }, -1);
 
   const portalTarget = portalRef as RefObject<HTMLElement>;
 
   return (
     <group ref={groupRef}>
-      {/* Extruded 3D Z-Offset Depth Shadow Plate */}
-      <mesh position={[0, 0, -0.1]}>
-        <planeGeometry args={[bezelWidth * 1.03, bezelHeight * 1.03]} />
-        <meshBasicMaterial
-          ref={backMatRef}
-          color="#02040a"
-          transparent
-          opacity={0.28}
-          depthWrite={false}
-        />
-      </mesh>
-
-      {/* 3D WebGL Wireframe Bezel Border via native THREE.Line primitive */}
-      <primitive ref={borderLineRef} object={borderLine} />
-
-      {/* 3D Transformed Interactive Terminal DOM via External Portal */}
       <Html
         transform
         pointerEvents="none"
@@ -144,7 +113,10 @@ export function SpatialIdePane({
           }}
         >
           {aboveBezel}
-          <div className={styles.paneShell}>
+          <div
+            className={styles.paneShell}
+            style={{ '--pane-accent': accentColor } as CSSProperties}
+          >
             <span className={`${styles.cornerTick} ${styles.tl}`} aria-hidden="true">
               +
             </span>
@@ -162,7 +134,7 @@ export function SpatialIdePane({
               <div className={styles.titleLeft}>
                 <span className={styles.bufIdx}>[{bufIndex}]</span>
                 <span className={styles.fileName}>{fileName}</span>
-                <span className={styles.flags}>{flags}</span>
+                {flags && <span className={styles.flags}>{flags}</span>}
               </div>
               {headerExtra}
             </div>

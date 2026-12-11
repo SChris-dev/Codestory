@@ -143,10 +143,6 @@ export function HeroIcosahedron() {
   const voxelMeshRef = useRef<THREE.InstancedMesh>(null);
   const scanPlaneRef = useRef<THREE.Group>(null);
   const vsyncRingRef = useRef<THREE.Mesh>(null);
-  const gizmoRef = useRef<THREE.Group>(null);
-  const axisXRef = useRef<THREE.Mesh>(null);
-  const axisYRef = useRef<THREE.Mesh>(null);
-  const axisZRef = useRef<THREE.Mesh>(null);
 
   const dragLastRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -311,9 +307,9 @@ export function HeroIcosahedron() {
     const p = sceneState.progress;
     const pipe = sceneState.pipeline;
 
-    // Position the hero center-right on desktop, upper-center on mobile/tablet
-    const heroX = uiSettings.isCompactViewport ? 0 : 1.05;
-    const heroY = uiSettings.isCompactViewport ? 0.85 : 0.08;
+    // Diamond owns the world origin on desktop; elevated on mobile above the bottom sheet
+    const heroX = 0;
+    const heroY = uiSettings.isCompactViewport ? 0.85 : 0;
     grp.position.set(heroX, heroY, 0);
     liveMatricesRef.heroWorldPos[0] = heroX;
     liveMatricesRef.heroWorldPos[1] = heroY;
@@ -328,14 +324,15 @@ export function HeroIcosahedron() {
       interactiveUniforms.orbitVelPitch *= inertiaDecay;
     }
 
-    // Continuous scroll-driven rotation (stops cleanly the instant scroll stops!)
-    const scrollSpinY = p * Math.PI * 2.4;
+    // Continuous scroll-driven spin (accelerating curve) + scale punch on act cuts
+    const scrollSpinY = Math.pow(p, 1.5) * Math.PI * 3.0;
     const scrollSpinX = Math.sin(p * Math.PI * 3.0) * 0.36;
     grp.rotation.set(
       scrollSpinX + interactiveUniforms.orbitPitchOffset,
       scrollSpinY + interactiveUniforms.orbitYawOffset,
       0,
     );
+    grp.scale.setScalar(1 + sceneState.cinematography.zPunchOpacity * 0.18);
     grp.updateMatrixWorld(true);
     liveMatricesRef.modelElements.set(mesh.matrixWorld.elements);
 
@@ -455,19 +452,6 @@ export function HeroIcosahedron() {
       }
       vNodes.instanceMatrix.needsUpdate = true;
       if (vNodes.instanceColor) vNodes.instanceColor.needsUpdate = true;
-    }
-
-    // Update Act II 3D Basis Gizmo (pulses highlighted axis when hovering matrix rows)
-    if (gizmoRef.current) {
-      const gizmoVis = p > 0.17 && p < 0.52 ? Math.min(1, (p - 0.17) * 10) * Math.min(1, (0.52 - p) * 10) : 0;
-      gizmoRef.current.visible = gizmoVis > 0.01;
-      if (gizmoRef.current.visible) {
-        const hoveredAxis = cursorLinkTarget.kind === 'matrix-axis' ? cursorLinkTarget.index : -1;
-        gizmoRef.current.scale.setScalar(gizmoVis);
-        if (axisXRef.current) axisXRef.current.scale.set(hoveredAxis === 0 ? 2.2 : 1, 1, hoveredAxis === 0 ? 2.2 : 1);
-        if (axisYRef.current) axisYRef.current.scale.set(hoveredAxis === 1 ? 2.2 : 1, 1, hoveredAxis === 1 ? 2.2 : 1);
-        if (axisZRef.current) axisZRef.current.scale.set(hoveredAxis === 2 ? 2.2 : 1, 1, hoveredAxis === 2 ? 2.2 : 1);
-      }
     }
 
     // Update Act III 3D Laser Scan-Plane
@@ -607,22 +591,6 @@ export function HeroIcosahedron() {
         <octahedronGeometry args={[1, 0]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-
-      {/* Act II Live 3D XYZ Basis Vector Gizmo */}
-      <group ref={gizmoRef} visible={false}>
-        <mesh ref={axisXRef} position={[1.3, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
-          <cylinderGeometry args={[0.018, 0.018, 2.6, 8]} />
-          <meshBasicMaterial color="#00f0ff" toneMapped={false} />
-        </mesh>
-        <mesh ref={axisYRef} position={[0, 1.3, 0]}>
-          <cylinderGeometry args={[0.018, 0.018, 2.6, 8]} />
-          <meshBasicMaterial color="#ff9e00" toneMapped={false} />
-        </mesh>
-        <mesh ref={axisZRef} position={[0, 0, 1.3]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.018, 0.018, 2.6, 8]} />
-          <meshBasicMaterial color="#ff3366" toneMapped={false} />
-        </mesh>
-      </group>
 
       {/* Act III Glowing 3D Hardware Laser Scan-Plane */}
       <group ref={scanPlaneRef} visible={false}>

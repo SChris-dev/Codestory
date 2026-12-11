@@ -52,22 +52,30 @@ export function CameraRig() {
       ? 0
       : absVel * 0.0046 + sceneState.cinematography.effectiveDatamosh * 0.0062 + wipeBoost;
 
-    // Spherical orbit camera position + smooth cursor parallax
+    // Spherical orbit camera centered on the diamond + opposite-side framing offset
     const cam = sceneState.camera;
     const yaw = cam.yaw + pointerState.dampedX * 0.095;
     const pitch = cam.pitch + pointerState.dampedY * 0.065;
     const dist = cam.distance * (uiSettings.isCompactViewport ? 1.18 : 1.0);
 
+    const cx = liveMatricesRef.heroWorldPos[0] + cam.lookAtX;
+    const cy = liveMatricesRef.heroWorldPos[1] + cam.lookAtY;
+    const cz = liveMatricesRef.heroWorldPos[2] + cam.lookAtZ;
+
     const cosPitch = Math.cos(pitch);
-    const camX = cam.lookAtX + Math.sin(yaw) * cosPitch * dist;
-    const camY = cam.lookAtY + Math.sin(pitch) * dist;
-    const camZ = cam.lookAtZ + Math.cos(yaw) * cosPitch * dist;
+    const camX = cx + Math.sin(yaw) * cosPitch * dist;
+    const camY = cy + Math.sin(pitch) * dist;
+    const camZ = cz + Math.cos(yaw) * cosPitch * dist;
 
     camObj.position.set(camX, camY, camZ);
+
+    const framing = uiSettings.isCompactViewport ? 0 : cam.framing;
+    const rX = Math.cos(yaw);
+    const rZ = -Math.sin(yaw);
     scratchLookAt.set(
-      cam.lookAtX + pointerState.dampedX * 0.14,
-      cam.lookAtY + pointerState.dampedY * 0.1,
-      cam.lookAtZ,
+      cx + rX * framing + pointerState.dampedX * 0.14,
+      cy + pointerState.dampedY * 0.1,
+      cz + rZ * framing,
     );
     camObj.lookAt(scratchLookAt);
     camObj.rotation.z += cam.roll;
@@ -85,7 +93,7 @@ export function CameraRig() {
     camObj.updateMatrixWorld();
     liveMatricesRef.viewElements.set(camObj.matrixWorldInverse.elements);
     liveMatricesRef.projElements.set(camObj.projectionMatrix.elements);
-  });
+  }, -2);
 
   return null;
 }

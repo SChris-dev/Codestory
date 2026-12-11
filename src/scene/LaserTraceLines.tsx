@@ -45,20 +45,16 @@ export function LaserTraceLines() {
     if (!line) return;
 
     const kind = cursorLinkTarget.kind;
-    const active =
-      kind === 'vertex' ||
-      kind === 'matrix-axis' ||
-      kind === 'triangle' ||
-      kind === 'shader-term';
+    const active = kind === 'vertex' || kind === 'triangle' || kind === 'shader-term';
 
     line.visible = active;
     if (ring) ring.visible = active;
     if (!active) return;
 
     scratchStart.set(
-      cursorLinkTarget.worldOrigin[0],
-      cursorLinkTarget.worldOrigin[1],
-      cursorLinkTarget.worldOrigin[2],
+      liveMatricesRef.paneAnchor[0],
+      liveMatricesRef.paneAnchor[1],
+      liveMatricesRef.paneAnchor[2],
     );
 
     const hx = liveMatricesRef.heroWorldPos[0];
@@ -74,16 +70,6 @@ export function LaserTraceLines() {
         liveMatricesRef.deformedVertices[i3 + 2],
       );
       lineMat.color.set('#ff9e00');
-    } else if (kind === 'matrix-axis') {
-      scratchMat.fromArray(liveMatricesRef.modelElements);
-      const axisIdx = cursorLinkTarget.index;
-      scratchEnd.set(
-        axisIdx === 0 ? 2.1 : 0,
-        axisIdx === 1 ? 2.1 : 0,
-        axisIdx === 2 ? 2.1 : 0,
-      );
-      scratchEnd.applyMatrix4(scratchMat);
-      lineMat.color.set(axisIdx === 0 ? '#00f0ff' : axisIdx === 1 ? '#ff9e00' : '#ff3366');
     } else if (
       kind === 'triangle' &&
       cursorLinkTarget.index >= 0 &&

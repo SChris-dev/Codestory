@@ -46,6 +46,7 @@ export interface SceneState {
     roll: number;
     distance: number;
     fov: number;
+    framing: number;
     lookAtX: number;
     lookAtY: number;
     lookAtZ: number;
@@ -79,13 +80,7 @@ export interface SceneState {
     aberrationOffset: number;
   };
   panes: {
-    hexBuffer: SpatialPanePose;
-    modelMatrix: SpatialPanePose;
-    viewMatrix: SpatialPanePose;
-    projMatrix: SpatialPanePose;
-    rasterInspector: SpatialPanePose;
-    shaderEditor: SpatialPanePose;
-    narrativeTerminal: SpatialPanePose;
+    storyCard: SpatialPanePose;
   };
 }
 
@@ -102,7 +97,7 @@ export interface PointerState {
 }
 
 export interface CursorLinkTarget {
-  kind: 'none' | 'vertex' | 'matrix-axis' | 'triangle' | 'shader-term' | 'ui-control';
+  kind: 'none' | 'vertex' | 'triangle' | 'shader-term' | 'ui-control';
   index: number;
   label: string;
   worldOrigin: [number, number, number];
@@ -137,6 +132,7 @@ export interface LiveMatrixSnapshot {
   viewElements: Float32Array;
   projElements: Float32Array;
   heroWorldPos: [number, number, number];
+  paneAnchor: [number, number, number];
   deformedVertices: Float32Array; // 12 * 3 world-space vertex positions updated by HeroIcosahedron
 }
 
@@ -153,14 +149,15 @@ export const sceneState: SceneState = {
   vimMode: 'LOAD',
   frameMs: 0,
   camera: {
-    yaw: -0.24,
-    pitch: 0.1,
+    yaw: -0.35,
+    pitch: 0.14,
     roll: 0,
-    distance: 4.5,
-    fov: 45,
-    lookAtX: -2.6,
-    lookAtY: 0.4,
-    lookAtZ: 0.5,
+    distance: 3.1,
+    fov: 42,
+    framing: -0.7,
+    lookAtX: 0,
+    lookAtY: 0,
+    lookAtZ: 0,
   },
   cinematography: {
     dofFocusDistance: 4.1,
@@ -191,13 +188,7 @@ export const sceneState: SceneState = {
     aberrationOffset: 0,
   },
   panes: {
-    hexBuffer: emptyPose(),
-    modelMatrix: emptyPose(),
-    viewMatrix: emptyPose(),
-    projMatrix: emptyPose(),
-    rasterInspector: emptyPose(),
-    shaderEditor: emptyPose(),
-    narrativeTerminal: emptyPose(),
+    storyCard: emptyPose(),
   },
 };
 
@@ -248,7 +239,8 @@ export const liveMatricesRef: LiveMatrixSnapshot = {
   modelElements: new Float32Array(16),
   viewElements: new Float32Array(16),
   projElements: new Float32Array(16),
-  heroWorldPos: [0.95, 0, 0],
+  heroWorldPos: [0, 0, 0],
+  paneAnchor: [0, 0, 0],
   deformedVertices: new Float32Array(12 * 3),
 };
 

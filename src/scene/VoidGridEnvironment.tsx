@@ -40,7 +40,7 @@ const GRID_FRAG = /* glsl */ `
 `;
 
 const MOTE_COUNT = 160;
-const NODE_COUNT = 36;
+const NODE_COUNT = 48;
 const scratchObj = new THREE.Object3D();
 
 interface MoteStaticSeed {
@@ -101,30 +101,38 @@ export function VoidGridEnvironment() {
     };
   }, [gridMaterial]);
 
-  // 3D Glowing Cyan Node-Graph Constellation backdrop (ramps up cleanly for Acts IV-V behind the signature 3D diamond)
+  // 48-node 3D cyan sphere-shell constellation surrounding the diamond (3 nearest-neighbour edges)
   const { nodeCoords, graphLineSegments } = useMemo(() => {
     const coords: [number, number, number][] = [];
     for (let i = 0; i < NODE_COUNT; i += 1) {
-      const a = i * 2.399963229728653;
-      const r = 2.6 + (i % 7) * 0.85;
-      const x = Math.cos(a) * r + 0.6;
-      const y = Math.sin(a) * (r * 0.58);
-      const z = -4.2 - (i % 5) * 0.65;
-      coords.push([x, y, z]);
+      const yN = 1 - (2 * (i + 0.5)) / NODE_COUNT;
+      const r = Math.sqrt(Math.max(0, 1 - yN * yN));
+      const theta = i * 2.399963;
+      const R = 7.5 + (i % 5) * 0.9;
+      coords.push([Math.cos(theta) * r * R, yN * R * 0.6, Math.sin(theta) * r * R]);
     }
 
     const edgePositions: number[] = [];
+    const seen = new Set<string>();
     for (let i = 0; i < NODE_COUNT; i += 1) {
       const [x1, y1, z1] = coords[i];
-      for (let j = i + 1; j < NODE_COUNT; j += 1) {
+      const neighbors: { j: number; dSq: number }[] = [];
+      for (let j = 0; j < NODE_COUNT; j += 1) {
+        if (i === j) continue;
         const [x2, y2, z2] = coords[j];
         const dx = x1 - x2;
         const dy = y1 - y2;
         const dz = z1 - z2;
-        const dSq = dx * dx + dy * dy + dz * dz;
-        if (dSq < 6.4) {
-          edgePositions.push(x1, y1, z1, x2, y2, z2);
-        }
+        neighbors.push({ j, dSq: dx * dx + dy * dy + dz * dz });
+      }
+      neighbors.sort((a, b) => a.dSq - b.dSq);
+      for (let n = 0; n < 3; n += 1) {
+        const j = neighbors[n].j;
+        const key = i < j ? `${i}:${j}` : `${j}:${i}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const [x2, y2, z2] = coords[j];
+        edgePositions.push(x1, y1, z1, x2, y2, z2);
       }
     }
 
@@ -270,10 +278,10 @@ export function VoidGridEnvironment() {
       mesh.instanceMatrix.needsUpdate = true;
     }
 
-    // 3D Cyan Node-Graph Constellation rotates strictly with scroll (zero idle drift) & brightens in Act IV-V
+    // 3D Cyan Sphere Constellation rotates strictly with scroll (zero idle drift) & brightens in Act IV-V
     if (graphGroupRef.current) {
-      graphGroupRef.current.rotation.y = (p - 0.5) * 0.72;
-      graphGroupRef.current.rotation.z = (p - 0.5) * 0.18;
+      graphGroupRef.current.rotation.y = p * Math.PI * 1.5;
+      graphGroupRef.current.rotation.z = (p - 0.5) * 0.3;
       const boost = p < 0.7 ? 0.14 : 0.14 + ((p - 0.7) / 0.3) * 0.28;
       if (graphLinesRef.current) {
         (graphLinesRef.current.material as THREE.LineBasicMaterial).opacity = boost;
@@ -293,13 +301,10 @@ export function VoidGridEnvironment() {
     <group>
       <mesh
         ref={floorMeshRef}
-        position={[0, -3.55, 0]}
+        position={[0, -4.2, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={gridMaterial}
       >
-        <planeGeometry args={[52, 52]} />
-      </mesh>
-      <mesh position={[0, 3.55, 0]} rotation={[Math.PI / 2, 0, 0]} material={gridMaterial}>
         <planeGeometry args={[52, 52]} />
       </mesh>
 
