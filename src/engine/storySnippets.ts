@@ -24,95 +24,70 @@ let cachedSnippets: readonly ActSnippet[] | null = null;
 
 function buildSnippets(): readonly ActSnippet[] {
   const ico = getIcosahedronData(1.65);
-
-  const act0PointLines: SnippetLine[] = ico.uniqueVertices.slice(0, 4).map((rec) => ({
-    text: `    (${fmt(rec.x)}, ${fmt(rec.y)}, ${fmt(rec.z)}),`,
-    link: {
-      kind: 'vertex',
-      index: rec.index,
-      label: `[point ${rec.index}]`,
-    },
-  }));
+  const v0 = ico.uniqueVertices[0];
+  const v1 = ico.uniqueVertices[1];
 
   const act0: ActSnippet = {
-    liveLine: 8,
+    liveLine: -1,
     lines: [
       { text: 'points = [' },
-      ...act0PointLines,
-      { text: '    # ...and 8 more' },
-      { text: ']' },
-      { text: 'for p in points:' },
-      { text: '    print(p)' },
+      {
+        text: `  (${fmt(v0.x)}, ${fmt(v0.y)}, ${fmt(v0.z)}),`,
+        link: { kind: 'vertex', index: 0, label: '[point 0]' },
+      },
+      {
+        text: `  (${fmt(v1.x)}, ${fmt(v1.y)}, ${fmt(v1.z)}), # +10`,
+        link: { kind: 'vertex', index: 1, label: '[point 1]' },
+      },
+      {
+        text: ']; for p in points: print(p)',
+        link: { kind: 'vertex', index: 'live', label: '[trace point]' },
+      },
     ],
   };
 
   const act1: ActSnippet = {
-    liveLine: 1,
+    liveLine: -1,
     lines: [
-      { text: 'const triangles = [];' },
-      { text: 'for (let i = 0; i < 20; i++) {' },
-      {
-        text: '  const [a, b, c] = faces[i];',
-        link: { kind: 'triangle', index: 'live', label: '[this triangle]' },
-      },
+      { text: 'for (let i = 0; i < 30; i++) {' },
+      { text: '  const [a, b] = edges[i];' },
       {
         text: '  drawLine(a, b);',
-        link: { kind: 'triangle', index: 'live', label: '[this triangle]' },
+        link: { kind: 'triangle', index: 'live', label: '[trace edge]' },
       },
-      {
-        text: '  drawLine(b, c);',
-        link: { kind: 'triangle', index: 'live', label: '[this triangle]' },
-      },
-      {
-        text: '  drawLine(c, a);',
-        link: { kind: 'triangle', index: 'live', label: '[this triangle]' },
-      },
-      { text: '  triangles.push([a, b, c]);' },
       { text: '}' },
-      { text: 'console.log(triangles.length); // 20' },
     ],
   };
 
   const act2: ActSnippet = {
-    liveLine: 9,
+    liveLine: -1,
     lines: [
-      { text: 'int count = 0;' },
-      { text: 'for (int y = 0; y < height; y++) {' },
-      { text: '  for (int x = 0; x < width; x++) {' },
+      { text: 'for (int i = 0; i < 20; i++) {' },
       {
-        text: '    if (inside_triangle(x, y)) {',
-        link: { kind: 'triangle', index: 'live', label: '[painting here]' },
+        text: '  lock_face(diamond, i);',
+        link: { kind: 'triangle', index: 'live', label: '[pop crystal face]' },
       },
-      {
-        text: '      paint(x, y);',
-        link: { kind: 'triangle', index: 'live', label: '[painting here]' },
-      },
-      { text: '      count++;' },
-      { text: '    }' },
-      { text: '  }' },
       { text: '}' },
-      { text: 'printf("%d pixels\\n", count);' },
+      { text: 'printf("20 faces sealed\\n");' },
     ],
   };
 
   const act3: ActSnippet = {
-    liveLine: 5,
+    liveLine: -1,
     lines: [
-      { text: 'for side in diamond.sides:' },
+      { text: 'for face in diamond:' },
       {
-        text: '    facing = dot(side.normal, light)',
-        link: { kind: 'shader-term', index: 3, label: '[which way it faces]' },
+        text: '  glow = dot(face.normal, light)',
+        link: { kind: 'shader-term', index: 1, label: '[blue glow]' },
       },
       {
-        text: '    brightness = max(0, facing)',
-        link: { kind: 'shader-term', index: 1, label: '[brightness]' },
+        text: '  rim = edge_shine(face, eye)',
+        link: { kind: 'shader-term', index: 2, label: '[gold rim]' },
       },
       {
-        text: '    edge = (1 - dot(side.normal, eye)) ** 3',
-        link: { kind: 'shader-term', index: 2, label: '[edge glow]' },
+        text: '  paint(blue * glow + gold * rim)',
+        link: { kind: 'shader-term', index: 3, label: '[face angles]' },
       },
-      { text: '    side.color = blue * brightness + orange * edge' },
-      { text: 'print("lit", len(diamond.sides), "sides")' },
     ],
   };
 
@@ -120,7 +95,7 @@ function buildSnippets(): readonly ActSnippet[] {
     liveLine: -1,
     lines: [
       { text: 'const frame = render(diamond);' },
-      { text: 'screen.show(frame); // on time ✓' },
+      { text: 'screen.show(frame);' },
     ],
   };
 

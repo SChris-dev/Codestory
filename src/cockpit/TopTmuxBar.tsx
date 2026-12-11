@@ -57,7 +57,7 @@ export function TopTmuxBar({ activeAct }: TopTmuxBarProps) {
   useEffect(() => {
     const updateTelemetry = () => {
       if (clockRef.current) {
-        clockRef.current.textContent = `${sceneState.frameMs.toFixed(2)} ms / 16.67`;
+        clockRef.current.textContent = `${sceneState.frameMs.toFixed(2)} ms`;
       }
 
       const p = sceneState.progress;
@@ -85,7 +85,7 @@ export function TopTmuxBar({ activeAct }: TopTmuxBarProps) {
       <div className={styles.leftCluster}>
         <div className={styles.sessionBadge}>
           <span className={styles.sessionDot} aria-hidden="true" />
-          <span>~/codestory</span>
+          <span>~/diamond</span>
         </div>
         <nav className={styles.tabList} role="tablist" aria-label="Story steps">
           {ACT_SPECS.map((spec, idx) => (
@@ -104,9 +104,8 @@ export function TopTmuxBar({ activeAct }: TopTmuxBarProps) {
       <div className={styles.telemetryCluster}>
         <div className={styles.clockBlock} title="One frame inside a 60Hz 16.67ms budget">
           <span ref={clockRef} className={styles.clockValue}>
-            0.00 ms / 16.67
+            0.00 ms
           </span>
-          <span className={styles.clockNote}>ONE FRAME</span>
         </div>
       </div>
     </header>

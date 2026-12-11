@@ -7,7 +7,6 @@ import { DirectionalLightRig } from './DirectionalLightRig';
 import { HeroIcosahedron } from './HeroIcosahedron';
 import { PostFxRig } from './PostFxRig';
 import styles from './StageCanvas.module.css';
-import { VboMemoryCorridor } from './VboMemoryCorridor';
 import { VoidGridEnvironment } from './VoidGridEnvironment';
 
 // Belt-and-suspenders guard in R3F 9.8.2 catalogue for ThreeLine
@@ -53,13 +52,14 @@ export function StageCanvas() {
   return (
     <div className={styles.stageWrapper}>
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         frameloop={tabHidden ? 'never' : 'always'}
-        camera={{ fov: 45, near: 0.1, far: 120, position: [0, 0.5, 12.6] }}
+        camera={{ fov: 42, near: 0.1, far: 100, position: [0, 0.5, 6] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
-          alpha: true,
+          alpha: false,
+          stencil: false,
         }}
       >
         <color attach="background" args={['#05060a']} />
@@ -67,7 +67,6 @@ export function StageCanvas() {
 
         <CameraRig />
         <VoidGridEnvironment />
-        <VboMemoryCorridor />
         <HeroIcosahedron />
         <DirectionalLightRig />
         {/* Only mount <Html> panes once the external DOM portal node is committed & immutable */}

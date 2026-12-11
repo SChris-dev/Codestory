@@ -7,8 +7,7 @@
   display: none;
   flex-direction: column;
   max-height: 41vh;
-  background: var(--surface-1);
-  backdrop-filter: blur(14px);
+  background: rgba(8, 11, 19, 0.94);
   border: 1px solid var(--border-dim);
   box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.72);
   pointer-events: auto;

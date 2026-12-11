@@ -29,6 +29,8 @@ const FUNCS = new Set([
   'drawLine',
   'paint',
   'inside_triangle',
+  'lock_face',
+  'edge_shine',
   'render',
   'show',
 ]);

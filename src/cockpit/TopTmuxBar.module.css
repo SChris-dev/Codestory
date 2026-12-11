@@ -7,8 +7,7 @@
   height: var(--hud-top-h);
   padding: 0 12px;
   pointer-events: auto;
-  background: rgba(4, 6, 11, 0.72);
-  backdrop-filter: blur(10px);
+  background: rgba(4, 6, 11, 0.86);
   border-bottom: 1px solid var(--hairline);
 }
 

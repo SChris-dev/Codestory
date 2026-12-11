@@ -43,9 +43,18 @@ export function SpatialIdePane({
 }: SpatialIdePaneProps) {
   const groupRef = useRef<THREE.Group>(null);
   const domWrapRef = useRef<HTMLDivElement>(null);
+  const springRef = useRef({
+    x: 0,
+    y: 0,
+    z: -5.8,
+    rx: 0,
+    ry: 0,
+    rz: 0,
+    initialized: false,
+  });
 
-  // Camera-locked positioning runs right after CameraRig (-2) and before Drei Html (0)
-  useFrame((state) => {
+  // Spring-damped 3D spatial pane runs right after CameraRig (-2) and before Drei Html (0)
+  useFrame((state, rawDelta) => {
     const grp = groupRef.current;
     if (!grp) return;
 
@@ -69,23 +78,49 @@ export function SpatialIdePane({
 
     const halfW = Math.abs(pose.z) * BASE_TAN * cam.aspect;
     const cardHalf = (widthPx / 200) * pose.scale;
-    const maxX = Math.max(0, halfW - cardHalf - 0.25);
-    const x = Math.max(-maxX, Math.min(maxX, pose.x));
-    const fovComp = BASE_TAN / Math.tan((cam.fov * Math.PI) / 360);
+    const maxX = Math.max(0, halfW - cardHalf - 0.28);
+    const targetX = Math.max(-maxX, Math.min(maxX, pose.x));
     const vel = sceneState.scrollVelocity;
+    const targetY = pose.y - vel * 0.16;
+    const targetZ = pose.z;
+    const targetRx = pose.rotX + ptrRx + vel * 0.18;
+    const targetRy = pose.rotY + ptrRy;
+    const targetRz = pose.rotZ;
 
+    const sp = springRef.current;
+    if (!sp.initialized || pointerState.isFrozenMode || uiSettings.reducedMotion) {
+      sp.x = targetX;
+      sp.y = targetY;
+      sp.z = targetZ;
+      sp.rx = targetRx;
+      sp.ry = targetRy;
+      sp.rz = targetRz;
+      sp.initialized = true;
+    } else {
+      const k = 1 - Math.exp(-9 * Math.min(rawDelta, 0.05));
+      sp.x += (targetX - sp.x) * k;
+      sp.y += (targetY - sp.y) * k;
+      sp.z += (targetZ - sp.z) * k;
+      sp.rx += (targetRx - sp.rx) * k;
+      sp.ry += (targetRy - sp.ry) * k;
+      sp.rz += (targetRz - sp.rz) * k;
+    }
+
+    const fovComp = BASE_TAN / Math.tan((cam.fov * Math.PI) / 360);
     grp.position
-      .set(x * fovComp, (pose.y - vel * 0.18) * fovComp, pose.z * fovComp)
+      .set(sp.x * fovComp, sp.y * fovComp, sp.z * fovComp)
       .applyMatrix4(cam.matrixWorld);
 
-    scratchEuler.set(pose.rotX + ptrRx + vel * 0.22, pose.rotY + ptrRy, pose.rotZ);
+    scratchEuler.set(sp.rx, sp.ry, sp.rz);
     scratchQuat.setFromEuler(scratchEuler);
     grp.quaternion.copy(cam.quaternion).multiply(scratchQuat);
     grp.scale.setScalar(pose.scale);
     grp.updateMatrixWorld(true);
 
-    // Export inner card edge in world space so LaserTraceLines fires cleanly from the card
-    scratchAnchor.set(x < 0 ? widthPx / 200 : -widthPx / 200, 0, 0).applyMatrix4(grp.matrixWorld);
+    // Export inner card edge in world space for hover LaserTraceLines
+    scratchAnchor
+      .set(sp.x < 0 ? widthPx / 200 : -widthPx / 200, 0, 0)
+      .applyMatrix4(grp.matrixWorld);
     liveMatricesRef.paneAnchor[0] = scratchAnchor.x;
     liveMatricesRef.paneAnchor[1] = scratchAnchor.y;
     liveMatricesRef.paneAnchor[2] = scratchAnchor.z;

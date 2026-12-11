@@ -2,53 +2,45 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: rgba(7, 10, 18, 0.84);
-  border: 1px solid color-mix(in srgb, var(--pane-accent, #00f0ff) 38%, transparent);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.52),
-    0 0 18px rgba(0, 240, 255, 0.06);
+  background: rgba(6, 9, 16, 0.86);
+  border: 1px solid color-mix(in srgb, var(--pane-accent, #00f0ff) 36%, transparent);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
   color: var(--ink);
   font-family: var(--font-mono);
   user-select: none;
-  transition:
-    border-color 180ms var(--ease-cyber),
-    box-shadow 180ms var(--ease-cyber);
+  transition: border-color 180ms var(--ease-cyber);
 }
 
 .paneShell:hover {
   border-color: var(--pane-accent, var(--border-hot));
-  box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.62),
-    0 0 26px rgba(0, 240, 255, 0.14);
 }
 
 .cornerTick {
   position: absolute;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   line-height: 1;
   color: var(--pane-accent, var(--cyan));
   pointer-events: none;
-  text-shadow: 0 0 8px var(--cyan-glow);
 }
 
 .tl {
-  top: -7px;
-  left: -5px;
+  top: -6px;
+  left: -4px;
 }
 
 .tr {
-  top: -7px;
-  right: -5px;
+  top: -6px;
+  right: -4px;
 }
 
 .bl {
-  bottom: -7px;
-  left: -5px;
+  bottom: -6px;
+  left: -4px;
 }
 
 .br {
-  bottom: -7px;
-  right: -5px;
+  bottom: -6px;
+  right: -4px;
 }
 
 .titleBar {
@@ -56,10 +48,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 9px;
-  font-size: 0.65rem;
+  padding: 4px 8px;
+  font-size: 0.62rem;
   letter-spacing: 0.06em;
-  background: rgba(4, 6, 12, 0.9);
+  background: rgba(4, 6, 12, 0.92);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -85,15 +77,15 @@
 
 .flags {
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
 }
 
 .paneBody {
-  padding: 8px 10px;
+  padding: 8px 9px;
 }
 
 .codeBlock {
-  margin-top: 8px;
+  margin-top: 7px;
   padding-top: 6px;
   border-top: 1px solid var(--hairline);
 }
@@ -101,19 +93,20 @@
 .codeRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
-  padding: 2px 6px;
+  padding: 2px 5px;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  line-height: 1.48;
+  font-size: 0.64rem;
+  line-height: 1.46;
   text-align: left;
   color: var(--ink);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
+    opacity 150ms ease,
     background 120ms ease,
     border-color 120ms ease,
     transform 140ms var(--ease-cyber);
@@ -121,65 +114,32 @@
 
 .codeRow:hover,
 .codeRow:focus-visible {
+  opacity: 1;
   background: rgba(0, 240, 255, 0.13);
   border-color: rgba(0, 240, 255, 0.45);
-  transform: translateX(4px);
-  filter: none !important;
-  opacity: 1 !important;
+  transform: translateX(3px);
 }
 
 .codeRowActive {
-  background: rgba(0, 240, 255, 0.13);
+  background: rgba(0, 240, 255, 0.12);
   border-left: 2px solid var(--cyan);
 }
 
-@keyframes caretBlink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0.15;
-  }
+.codeRowDim {
+  opacity: 0.32;
 }
 
-.caretCursorCyan {
-  display: inline-block;
-  margin-left: 2px;
-  color: var(--cyan);
-  font-weight: 800;
-  text-shadow: 0 0 8px var(--cyan-glow);
-  animation: caretBlink 1s steps(2, start) infinite;
-}
-
-.caretCursorPhosphor {
-  display: inline-block;
-  margin-left: 3px;
-  color: var(--phosphor);
-  font-weight: 800;
-  text-shadow: 0 0 10px var(--phosphor-glow);
-  animation: caretBlink 1s steps(2, start) infinite;
-}
-
-.glslCodeClip {
-  display: inline-block;
+.codeText {
   white-space: pre;
   overflow: hidden;
-  vertical-align: bottom;
-}
-
-.liveComment {
-  color: #7f8da6;
-  font-style: italic;
-  white-space: pre;
+  text-overflow: ellipsis;
 }
 
 .lineNum {
-  min-width: 22px;
+  min-width: 18px;
   text-align: right;
   color: var(--gutter);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
 }
 
 /* Syntax highlighting classes */
@@ -200,79 +160,13 @@
   color: var(--emerald);
 }
 
-/* Act V Phosphor CRT Readout & Diamond Seal */
-.phosphorCrtCard {
-  margin-top: 8px;
-  padding: 7px 9px;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(4, 14, 9, 0.92) 0px,
-    rgba(4, 14, 9, 0.92) 2px,
-    rgba(16, 40, 24, 0.72) 3px,
-    rgba(4, 14, 9, 0.92) 4px
-  );
-  border: 1px solid var(--border-phosphor);
-  box-shadow:
-    inset 0 0 18px rgba(34, 255, 102, 0.12),
-    0 0 16px rgba(34, 255, 102, 0.14);
-}
-
-.phosphorTypeLine {
-  font-size: 0.64rem;
-  font-weight: 700;
-  line-height: 1.45;
-  letter-spacing: 0.04em;
-  color: var(--phosphor);
-  text-shadow:
-    0 0 10px var(--phosphor-glow),
-    0 0 22px rgba(16, 245, 160, 0.45);
-}
-
-.vsyncSealRow {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 7px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(34, 255, 102, 0.22);
-}
-
-.vsyncEmblemSvg {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  filter: drop-shadow(0 0 8px rgba(34, 255, 102, 0.6));
-}
-
-.vsyncSealMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.vsyncSealTitle {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  color: var(--phosphor);
-  text-shadow: 0 0 10px var(--phosphor-glow);
-}
-
-.vsyncSealSub {
-  font-size: 0.55rem;
-  letter-spacing: 0.07em;
-  color: var(--emerald);
-  opacity: 0.9;
-}
-
-/* Narrative Headline & Act V Controls */
+/* Compact Headline & Act V Controls */
 .narrativeHeadlineWrap {
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .actOverline {
-  font-size: 0.64rem;
+  font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--amber);
@@ -281,31 +175,29 @@
 
 .headline {
   margin: 2px 0 0;
-  font-size: clamp(1.35rem, 2.2vw, 2.05rem);
+  font-size: 1.45rem;
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.04em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
   color: var(--ink);
-  text-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
 }
 
 .narrativeCopy {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.62;
-  max-width: 46ch;
+  font-size: 0.72rem;
+  line-height: 1.5;
   color: #dbe4f3;
 }
 
 .deckControls {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-dim);
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .deckRow {
@@ -313,30 +205,32 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  flex-wrap: wrap;
 }
 
 .deckLabel {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   color: var(--muted);
   letter-spacing: 0.08em;
 }
 
 .chipGroup {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .chipBtn {
-  padding: 3px 7px;
+  padding: 2px 6px;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 700;
   color: var(--muted);
-  background: rgba(8, 12, 22, 0.88);
+  background: rgba(8, 12, 22, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
-  transition: all 140ms var(--ease-cyber);
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease;
 }
 
 .chipBtn:hover,
@@ -352,7 +246,7 @@
 }
 
 .rangeInput {
-  width: 128px;
+  width: 145px;
   accent-color: var(--amber);
   cursor: ew-resize;
 }
