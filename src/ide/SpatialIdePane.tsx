@@ -36,10 +36,11 @@ export function SpatialIdePane({
 }: SpatialIdePaneProps) {
   const groupRef = useRef<THREE.Group>(null);
   const domWrapRef = useRef<HTMLDivElement>(null);
-  const frameMatRef = useRef<THREE.LineBasicMaterial>(null);
+  const borderLineRef = useRef<THREE.Line>(null);
   const backMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
-  const borderGeo = useMemo(() => {
+  // Build native THREE.Line primitive directly (avoids R3F 9.8.2 commitUpdate bug on <threeLine>)
+  const borderLine = useMemo(() => {
     const hw = bezelWidth * 0.5;
     const hh = bezelHeight * 0.5;
     const pts = [
@@ -49,14 +50,28 @@ export function SpatialIdePane({
       new THREE.Vector3(-hw, hh, 0.01),
       new THREE.Vector3(-hw, -hh, 0.01),
     ];
-    return new THREE.BufferGeometry().setFromPoints(pts);
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({
+      color: '#00f0ff',
+      transparent: true,
+      opacity: 0.5,
+      toneMapped: false,
+    });
+    return new THREE.Line(geo, mat);
   }, [bezelHeight, bezelWidth]);
 
   useEffect(() => {
+    const line = borderLineRef.current;
+    if (!line) return;
+    (line.material as THREE.LineBasicMaterial).color.set(accentColor);
+  }, [accentColor, borderLine]);
+
+  useEffect(() => {
     return () => {
-      borderGeo.dispose();
+      borderLine.geometry.dispose();
+      (borderLine.material as THREE.Material).dispose();
     };
-  }, [borderGeo]);
+  }, [borderLine]);
 
   useFrame(() => {
     const grp = groupRef.current;
@@ -83,8 +98,8 @@ export function SpatialIdePane({
     grp.rotation.set(pose.rotX + ptrRx, pose.rotY + ptrRy, pose.rotZ);
     grp.scale.setScalar(pose.scale);
 
-    if (frameMatRef.current) {
-      frameMatRef.current.opacity = pose.opacity * 0.55;
+    if (borderLineRef.current) {
+      (borderLineRef.current.material as THREE.LineBasicMaterial).opacity = pose.opacity * 0.55;
     }
     if (backMatRef.current) {
       backMatRef.current.opacity = pose.opacity * 0.42;
@@ -107,16 +122,8 @@ export function SpatialIdePane({
         />
       </mesh>
 
-      {/* 3D WebGL Wireframe Bezel Border */}
-      <threeLine geometry={borderGeo}>
-        <lineBasicMaterial
-          ref={frameMatRef}
-          color={accentColor}
-          transparent
-          opacity={0.5}
-          toneMapped={false}
-        />
-      </threeLine>
+      {/* 3D WebGL Wireframe Bezel Border via native THREE.Line primitive */}
+      <primitive ref={borderLineRef} object={borderLine} />
 
       {/* 3D Transformed Interactive Terminal DOM via External Portal */}
       <Html

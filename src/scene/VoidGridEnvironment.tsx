@@ -1,6 +1,5 @@
-import { Text } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ACT_SPECS } from '../engine/narrativeData';
 import { sceneState, subscribeActChange } from '../engine/sceneState';
@@ -50,10 +49,26 @@ interface MoteStaticSeed {
   speed: number;
 }
 
+function paintWatermarkCanvas(canvas: HTMLCanvasElement, label: string): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '700 104px "Space Mono", "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Crisp subtle wireframe outline + faint cyber fill
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.26)';
+  ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
+  ctx.fillText(label, canvas.width * 0.5, canvas.height * 0.52);
+  ctx.strokeText(label, canvas.width * 0.5, canvas.height * 0.52);
+}
+
 export function VoidGridEnvironment() {
   const [actIdx, setActIdx] = useState<0 | 1 | 2 | 3 | 4>(() => sceneState.actIndex);
   const motesRef = useRef<THREE.InstancedMesh>(null);
-  const watermarkRef = useRef<THREE.Group>(null);
+  const watermarkRef = useRef<THREE.Mesh>(null);
   const floorMeshRef = useRef<THREE.Mesh>(null);
 
   useEffect(() => {
@@ -82,6 +97,47 @@ export function VoidGridEnvironment() {
       gridMaterial.dispose();
     };
   }, [gridMaterial]);
+
+  // Local procedural Space Mono CanvasTexture (zero external CDN requests, respects document.fonts.ready)
+  const watermarkTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    paintWatermarkCanvas(canvas, ACT_SPECS[0].watermark);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      watermarkTexture.dispose();
+    };
+  }, [watermarkTexture]);
+
+  const actSpec = ACT_SPECS[actIdx];
+
+  useEffect(() => {
+    let cancelled = false;
+    const mat = watermarkRef.current?.material as THREE.MeshBasicMaterial | undefined;
+    const tex = mat?.map as THREE.CanvasTexture | undefined;
+    const canvas = tex?.image as HTMLCanvasElement | undefined;
+    if (!tex || !canvas) return;
+
+    paintWatermarkCanvas(canvas, actSpec.watermark);
+    tex.needsUpdate = true;
+
+    void document.fonts.ready.then(() => {
+      if (cancelled) return;
+      paintWatermarkCanvas(canvas, actSpec.watermark);
+      tex.needsUpdate = true;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [actSpec.watermark]);
 
   const seeds = useMemo<readonly MoteStaticSeed[]>(() => {
     const arr: MoteStaticSeed[] = [];
@@ -155,8 +211,6 @@ export function VoidGridEnvironment() {
     }
   });
 
-  const actSpec = ACT_SPECS[actIdx];
-
   return (
     <group>
       <mesh
@@ -176,23 +230,16 @@ export function VoidGridEnvironment() {
         <meshBasicMaterial toneMapped={false} transparent opacity={0.52} />
       </instancedMesh>
 
-      <group ref={watermarkRef} position={[0.65, 0.45, -7.8]}>
-        <Suspense fallback={null}>
-          <Text
-            fontSize={1.65}
-            letterSpacing={0.08}
-            color="#00f0ff"
-            fillOpacity={0.075}
-            outlineWidth={0.008}
-            outlineColor="#00f0ff"
-            outlineOpacity={0.14}
-            anchorX="center"
-            anchorY="middle"
-          >
-            {actSpec.watermark}
-          </Text>
-        </Suspense>
-      </group>
+      {/* Deep Z-Parallax Local Space Mono 3D Act Watermark Plane */}
+      <mesh ref={watermarkRef} position={[0.65, 0.45, -7.8]}>
+        <planeGeometry args={[12.5, 3.125]} />
+        <meshBasicMaterial
+          map={watermarkTexture}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
     </group>
   );
 }
