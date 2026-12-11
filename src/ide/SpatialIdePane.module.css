@@ -316,6 +316,7 @@
   line-height: 1.02;
   letter-spacing: -0.04em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
   color: var(--ink);
   text-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
 }

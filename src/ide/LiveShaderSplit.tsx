@@ -157,8 +157,8 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
       fileName={activeTab === 'frag' ? 'surface.frag.glsl' : 'icosahedron.vert.glsl'}
       flags="[LIVE ?raw]"
       widthPx={430}
-      bezelWidth={4.18}
-      bezelHeight={2.88}
+      bezelWidth={4.36}
+      bezelHeight={2.95}
       accentColor="#00f0ff"
       headerExtra={
         <div className={styles.shaderTabs}>

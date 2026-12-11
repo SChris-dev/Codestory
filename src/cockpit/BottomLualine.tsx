@@ -19,6 +19,7 @@ interface HardwareSwitchProps {
 }
 
 function HardwareSwitch({ label, active, cursorTag, onClick }: HardwareSwitchProps) {
+  const labelRef = useRef<HTMLSpanElement>(null);
   const { ref, magneticProps } = useMagnetic3D<HTMLButtonElement>({
     tiltDeg: 10,
     pullPx: 3,
@@ -27,16 +28,24 @@ function HardwareSwitch({ label, active, cursorTag, onClick }: HardwareSwitchPro
     scrambleText: label,
   });
 
+  useEffect(() => {
+    const el = labelRef.current;
+    if (!el) return;
+    gsap.killTweensOf(el);
+    el.textContent = label;
+  }, [label]);
+
   return (
     <button
       ref={ref}
       type="button"
+      aria-label={label}
       aria-pressed={active}
       className={`${styles.switchBtn} ${active ? styles.switchBtnOn : ''}`}
       onClick={onClick}
       {...magneticProps}
     >
-      <span data-scramble>{label}</span>
+      <span ref={labelRef} data-scramble aria-hidden="true" />
     </button>
   );
 }
@@ -59,13 +68,17 @@ export function BottomLualine({ activeAct }: BottomLualineProps) {
     });
   }, []);
 
-  // Scramble the Neovim :command echo cleanly on every Act transition
+  // Scramble the Neovim :command echo cleanly on every Act transition (zero React children inside cmdRef)
   useEffect(() => {
     const el = cmdRef.current;
     if (!el) return;
+    gsap.killTweensOf(el);
     if (uiSettings.reducedMotion) {
       el.textContent = spec.commandPrompt;
       return;
+    }
+    if (!el.textContent) {
+      el.textContent = spec.commandPrompt;
     }
     const tween = gsap.to(el, {
       duration: 0.42,
@@ -105,10 +118,8 @@ export function BottomLualine({ activeAct }: BottomLualineProps) {
           {spec.vimMode}
         </span>
         <span className={styles.branchBadge}>main* // GLSL_300_ES</span>
-        <div className={styles.commandEcho}>
-          <span ref={cmdRef} className={styles.commandText}>
-            {spec.commandPrompt}
-          </span>
+        <div className={styles.commandEcho} aria-label={spec.commandPrompt}>
+          <span ref={cmdRef} className={styles.commandText} aria-hidden="true" />
           <span className="nvim-block-cursor" aria-hidden="true" />
         </div>
       </div>

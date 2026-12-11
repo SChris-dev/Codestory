@@ -65,8 +65,8 @@ function SingleMatrixPane({
       fileName={fileName}
       flags="[LIVE MAT4]"
       widthPx={292}
-      bezelWidth={2.95}
-      bezelHeight={1.42}
+      bezelWidth={3.02}
+      bezelHeight={1.62}
       accentColor={accentColor}
     >
       <div className={styles.matrixGrid}>

@@ -23,8 +23,8 @@ export function HexBufferSplit({ portalRef }: HexBufferSplitProps) {
       fileName="vbo_stream.bin"
       flags="[xxd // 144B]"
       widthPx={430}
-      bezelWidth={4.15}
-      bezelHeight={2.85}
+      bezelWidth={4.36}
+      bezelHeight={3.05}
       accentColor="#ff9e00"
       headerExtra={<span className={styles.flags}>IEEE-754 BE</span>}
     >

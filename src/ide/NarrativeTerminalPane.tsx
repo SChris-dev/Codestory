@@ -35,12 +35,17 @@ export function NarrativeTerminalPane({ portalRef }: NarrativeTerminalPaneProps)
   const spec = ACT_SPECS[actIdx];
 
   // Decode act headline cleanly once on entering each act (< 520ms, SR gets final text only)
+  // Span has zero React children so GSAP ScrambleText DOM mutations never conflict with React reconciliation.
   useEffect(() => {
     const el = headlineVisualRef.current;
     if (!el) return;
+    gsap.killTweensOf(el);
     if (uiSettings.reducedMotion) {
       el.textContent = spec.headlineAccessible;
       return;
+    }
+    if (!el.textContent) {
+      el.textContent = spec.headlineAccessible;
     }
     const tween = gsap.to(el, {
       duration: 0.48,
@@ -66,8 +71,8 @@ export function NarrativeTerminalPane({ portalRef }: NarrativeTerminalPaneProps)
       fileName={spec.bufferTab}
       flags={`[${spec.vimMode}]`}
       widthPx={410}
-      bezelWidth={4.0}
-      bezelHeight={actIdx === 4 ? 2.65 : 1.72}
+      bezelWidth={4.2}
+      bezelHeight={actIdx === 4 ? 2.85 : 1.85}
       accentColor={actIdx === 4 ? '#10f5a0' : actIdx === 0 ? '#ff9e00' : '#00f0ff'}
       aboveBezel={
         <div className={styles.narrativeHeadlineWrap}>
@@ -75,11 +80,7 @@ export function NarrativeTerminalPane({ portalRef }: NarrativeTerminalPaneProps)
             {spec.actNumber} // {spec.msStart.toFixed(2)} → {spec.msEnd.toFixed(2)} MS
           </span>
           <h1 className={styles.headline} aria-label={spec.headlineAccessible}>
-            <span ref={headlineVisualRef} aria-hidden="true">
-              {spec.headlineParts[0]}
-              <wbr />
-              {spec.headlineParts[1]}
-            </span>
+            <span ref={headlineVisualRef} aria-hidden="true" />
           </h1>
         </div>
       }

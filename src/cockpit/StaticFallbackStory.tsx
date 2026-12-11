@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ACT_SPECS, ASCII_RAMP } from '../engine/narrativeData';
 import { getIcosahedronData } from '../lib/ieee754';
 import fragRaw from '../scene/shaders/surface.frag.glsl?raw';
@@ -12,6 +12,10 @@ export function StaticFallbackStory({
   reason = 'WebGL2 context unavailable — rendering accessible static terminal debugger transcript.',
 }: StaticFallbackStoryProps) {
   const ico = useMemo(() => getIcosahedronData(1.65), []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className={styles.fallbackPage}>

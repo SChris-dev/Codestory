@@ -13,6 +13,7 @@ interface TmuxTabButtonProps {
 }
 
 function TmuxTabButton({ spec, isActive, fillRef }: TmuxTabButtonProps) {
+  const labelRef = useRef<HTMLSpanElement>(null);
   const { ref, magneticProps } = useMagnetic3D<HTMLButtonElement>({
     tiltDeg: 11,
     pullPx: 4,
@@ -21,17 +22,25 @@ function TmuxTabButton({ spec, isActive, fillRef }: TmuxTabButtonProps) {
     scrambleText: spec.tmuxLabel,
   });
 
+  useEffect(() => {
+    const el = labelRef.current;
+    if (!el) return;
+    gsap.killTweensOf(el);
+    el.textContent = spec.tmuxLabel;
+  }, [spec.tmuxLabel]);
+
   return (
     <button
       ref={ref}
       type="button"
       role="tab"
+      aria-label={spec.tmuxLabel}
       aria-selected={isActive}
       className={`${styles.tmuxTab} ${isActive ? styles.tmuxTabActive : ''}`}
       onClick={() => scrollToAct(spec.index)}
       {...magneticProps}
     >
-      <span data-scramble>{spec.tmuxLabel}</span>
+      <span ref={labelRef} data-scramble aria-hidden="true" />
       <span ref={fillRef} className={styles.tabFill} aria-hidden="true" />
     </button>
   );

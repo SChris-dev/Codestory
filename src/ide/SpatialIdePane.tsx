@@ -121,8 +121,9 @@ export function SpatialIdePane({
       {/* 3D Transformed Interactive Terminal DOM via External Portal */}
       <Html
         transform
+        pointerEvents="none"
         portal={portalTarget}
-        distanceFactor={6.2}
+        distanceFactor={4.0}
         position={[0, 0, 0.03]}
         zIndexRange={[25, 1]}
       >

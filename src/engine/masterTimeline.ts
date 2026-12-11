@@ -217,17 +217,17 @@ export function evaluateSceneAtProgress(rawP: number, target: SceneState = scene
   // Spatial 3D IDE Panes — continuously glide & orbit during scroll with zero pauses!
   const compact = uiSettings.isCompactViewport;
 
-  // 1. HexBufferSplit (Act I primary, exits past camera into Act II)
+  // 1. HexBufferSplit (Act I primary, glides smoothly left/forward off-stage into Act II)
   const hexVis = 1 - smoothstep(0.18, 0.27, p);
   writePose(
     target.panes.hexBuffer,
-    compact ? 0 : lerp(-2.75, -3.15, act1T),
-    compact ? -2.05 : lerp(0.35, -0.15, act1T),
-    compact ? 0.8 : lerp(1.1, 2.6, act1T) + smoothstep(0.18, 0.27, p) * 2.5,
-    lerp(0.06, -0.05, act1T),
-    compact ? 0 : lerp(0.26, 0.42, act1T),
+    compact ? 0 : lerp(-2.75, -3.45, act1T) - smoothstep(0.18, 0.27, p) * 1.4,
+    compact ? -2.05 : lerp(0.55, 0.15, act1T),
+    compact ? 0.8 : lerp(0.6, 1.35, act1T) + smoothstep(0.18, 0.27, p) * 0.9,
+    lerp(0.06, -0.04, act1T),
+    compact ? 0 : lerp(0.24, 0.36, act1T),
     lerp(-0.02, 0.02, act1T),
-    compact ? 0.78 : lerp(0.92, 1.0, act1T),
+    compact ? 0.78 : lerp(0.95, 1.02, act1T),
     hexVis,
   );
 

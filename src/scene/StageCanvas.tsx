@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SpatialIdeManager } from '../ide/SpatialIdeManager';
 import { CameraRig } from './CameraRig';
 import { DirectionalLightRig } from './DirectionalLightRig';
@@ -10,7 +10,8 @@ import { VboMemoryCorridor } from './VboMemoryCorridor';
 import { VoidGridEnvironment } from './VoidGridEnvironment';
 
 export function StageCanvas() {
-  const htmlPortalRef = useRef<HTMLDivElement | null>(null);
+  const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null);
+  const stablePortalRef = useMemo(() => ({ current: portalEl }), [portalEl]);
   const [tabHidden, setTabHidden] = useState(
     () => typeof document !== 'undefined' && document.hidden,
   );
@@ -41,12 +42,13 @@ export function StageCanvas() {
         <VboMemoryCorridor />
         <HeroIcosahedron />
         <DirectionalLightRig />
-        <SpatialIdeManager portalRef={htmlPortalRef} />
+        {/* Only mount <Html> panes once the external DOM portal node is committed & immutable */}
+        {portalEl !== null && <SpatialIdeManager portalRef={stablePortalRef} />}
         <PostFxRig />
       </Canvas>
 
       {/* External DOM portal required by R3F 9.8 + Drei 10.7 + React 19 <Html> */}
-      <div ref={htmlPortalRef} className={styles.spatialPortal} />
+      <div ref={setPortalEl} className={styles.spatialPortal} />
     </div>
   );
 }

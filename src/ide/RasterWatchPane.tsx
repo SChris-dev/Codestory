@@ -60,7 +60,7 @@ export function RasterWatchPane({ portalRef }: RasterWatchPaneProps) {
       fileName="raster_watch.dbg"
       flags="[NEAREST // FBO]"
       widthPx={370}
-      bezelWidth={3.65}
+      bezelWidth={3.8}
       bezelHeight={2.65}
       accentColor="#ff3366"
       headerExtra={<span className={styles.flags}>20 TRIS</span>}
