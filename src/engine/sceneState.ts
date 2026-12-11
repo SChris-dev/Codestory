@@ -59,9 +59,11 @@ export interface SceneState {
     pointExpand: number;
     edgeDraw: number;
     gyroScale: number;
+    gimbalUnfold: number;
     faceAssemble: number;
     scanHaloY: number;
     coreGlow: number;
+    seamBreathe: number;
     lightAzimuth: number;
     lightElevation: number;
     shadeMix: number;
@@ -153,17 +155,19 @@ export const sceneState: SceneState = {
     cutPulse: 0,
   },
   pipeline: {
-    pointExpand: 0.22,
+    pointExpand: 0.16,
     edgeDraw: 0,
     gyroScale: 0,
+    gimbalUnfold: 0,
     faceAssemble: 0,
-    scanHaloY: 2.1,
+    scanHaloY: 2.15,
     coreGlow: 0,
-    lightAzimuth: -Math.PI * 0.6,
-    lightElevation: 0.28,
+    seamBreathe: 0,
+    lightAzimuth: -Math.PI * 0.65,
+    lightElevation: 0.25,
     shadeMix: 0,
     vsyncWipe: 0,
-    bloomIntensity: 0.65,
+    bloomIntensity: 0.62,
   },
   panes: {
     storyCard: emptyPose(),

@@ -119,7 +119,7 @@ body {
 .scroll-track {
   position: relative;
   width: 100%;
-  height: 750vh;
+  height: 1350vh;
   z-index: 1;
   pointer-events: none;
 }

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate:glb": "node scripts/generate-diamond-glb.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

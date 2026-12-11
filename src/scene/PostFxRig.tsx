@@ -27,15 +27,15 @@ export function PostFxRig() {
   }
 
   return (
-    <EffectComposer multisampling={0}>
+    <EffectComposer multisampling={4}>
       <Bloom
         ref={bloomRef}
         mipmapBlur
-        luminanceThreshold={0.58}
+        luminanceThreshold={0.72}
         levels={5}
-        intensity={0.85}
+        intensity={0.72}
       />
-      <Vignette offset={0.32} darkness={0.58} />
+      <Vignette offset={0.3} darkness={0.62} />
     </EffectComposer>
   );
 }

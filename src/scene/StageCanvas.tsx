@@ -1,5 +1,5 @@
 import { Canvas, extend } from '@react-three/fiber';
-import { Component, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Component, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { SpatialIdeManager } from '../ide/SpatialIdeManager';
 import { CameraRig } from './CameraRig';
@@ -7,6 +7,7 @@ import { DirectionalLightRig } from './DirectionalLightRig';
 import { HeroIcosahedron } from './HeroIcosahedron';
 import { PostFxRig } from './PostFxRig';
 import styles from './StageCanvas.module.css';
+import { StudioEnvironment } from './StudioEnvironment';
 import { VoidGridEnvironment } from './VoidGridEnvironment';
 
 // Belt-and-suspenders guard in R3F 9.8.2 catalogue for ThreeLine
@@ -60,14 +61,19 @@ export function StageCanvas() {
           powerPreference: 'high-performance',
           alpha: false,
           stencil: false,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.12,
         }}
       >
-        <color attach="background" args={['#05060a']} />
-        <fog attach="fog" args={['#05060a', 14, 34]} />
+        <color attach="background" args={['#04060c']} />
+        <fog attach="fog" args={['#04060c', 15, 36]} />
 
+        <StudioEnvironment />
         <CameraRig />
         <VoidGridEnvironment />
-        <HeroIcosahedron />
+        <Suspense fallback={null}>
+          <HeroIcosahedron />
+        </Suspense>
         <DirectionalLightRig />
         {/* Only mount <Html> panes once the external DOM portal node is committed & immutable */}
         {portalEl !== null && <SpatialIdeManager portalRef={stablePortalRef} />}

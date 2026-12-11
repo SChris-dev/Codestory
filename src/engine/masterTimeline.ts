@@ -77,53 +77,60 @@ function computeFrameMs(p: number): number {
   return 16.67;
 }
 
-// v4.0 Intentional 5-Shot Motion-Design Camera Arc (425° continuous orbit, clean banking, zero upside-down flips)
+// v5.0 After-Effects Speed-Ramp Camera Choreography (slow macro glide in chapter + snappy whip cuts between chapters)
 const CAM_YAW_KNOTS: readonly (readonly [number, number])[] = [
-  [0.0, -24 * DEG],
-  [0.1, 10 * DEG],
-  [0.2, 48 * DEG],
-  [0.32, 102 * DEG],
-  [0.45, 160 * DEG],
-  [0.58, 222 * DEG],
-  [0.7, 285 * DEG],
-  [0.8, 342 * DEG],
-  [0.9, 392 * DEG],
-  [1.0, 425 * DEG],
+  [0.0, -18 * DEG],
+  [0.175, 14 * DEG],
+  [0.225, 92 * DEG],
+  [0.425, 126 * DEG],
+  [0.475, 208 * DEG],
+  [0.675, 244 * DEG],
+  [0.725, 322 * DEG],
+  [0.875, 356 * DEG],
+  [0.925, 418 * DEG],
+  [1.0, 442 * DEG],
 ];
 
 const CAM_PITCH_KNOTS: readonly (readonly [number, number])[] = [
-  [0.0, 14 * DEG],
-  [0.1, -6 * DEG],
-  [0.2, -16 * DEG],
-  [0.32, -20 * DEG],
-  [0.45, 18 * DEG],
-  [0.58, 34 * DEG],
-  [0.7, 12 * DEG],
-  [0.8, -12 * DEG],
-  [0.9, 18 * DEG],
-  [1.0, 13 * DEG],
+  [0.0, 10 * DEG],
+  [0.175, -8 * DEG],
+  [0.225, -22 * DEG],
+  [0.425, 14 * DEG],
+  [0.475, 34 * DEG],
+  [0.675, 16 * DEG],
+  [0.725, -14 * DEG],
+  [0.875, 20 * DEG],
+  [0.925, 14 * DEG],
+  [1.0, 11 * DEG],
 ];
 
 const CAM_DIST_KNOTS: readonly (readonly [number, number])[] = [
-  [0.0, 3.3],
-  [0.1, 4.8],
-  [0.2, 5.6],
-  [0.32, 4.9],
-  [0.45, 5.8],
-  [0.58, 6.3],
-  [0.7, 4.6],
-  [0.8, 3.7],
-  [0.9, 5.5],
-  [1.0, 4.85],
+  [0.0, 3.2],
+  [0.175, 5.2],
+  [0.225, 5.8],
+  [0.425, 4.9],
+  [0.475, 6.2],
+  [0.675, 4.5],
+  [0.725, 3.6],
+  [0.875, 4.8],
+  [0.925, 5.4],
+  [1.0, 4.75],
 ];
 
 const CAM_BASE_ROLL_KNOTS: readonly (readonly [number, number])[] = [
-  [0.0, -3 * DEG],
-  [0.2, 6 * DEG],
-  [0.45, -7 * DEG],
-  [0.7, 8 * DEG],
-  [0.82, -6 * DEG],
-  [0.92, 3 * DEG],
+  [0.0, -2 * DEG],
+  [0.175, 3 * DEG],
+  [0.2, 11 * DEG],
+  [0.225, -4 * DEG],
+  [0.425, -3 * DEG],
+  [0.45, -10 * DEG],
+  [0.475, 4 * DEG],
+  [0.675, 3 * DEG],
+  [0.7, 11 * DEG],
+  [0.725, -5 * DEG],
+  [0.875, -2 * DEG],
+  [0.9, 8 * DEG],
+  [0.925, 2 * DEG],
   [1.0, 0],
 ];
 
@@ -134,10 +141,10 @@ interface CutWindow {
 }
 
 const CUT_WINDOWS: readonly CutWindow[] = [
-  { actIndex: 1, start: 0.175, end: 0.23 },
-  { actIndex: 2, start: 0.425, end: 0.48 },
-  { actIndex: 3, start: 0.675, end: 0.735 },
-  { actIndex: 4, start: 0.88, end: 0.93 },
+  { actIndex: 1, start: 0.175, end: 0.225 },
+  { actIndex: 2, start: 0.425, end: 0.475 },
+  { actIndex: 3, start: 0.675, end: 0.725 },
+  { actIndex: 4, start: 0.875, end: 0.925 },
 ];
 
 const CARD_SIDE = [-1, 1, -1, 1, -1] as const;
@@ -199,7 +206,7 @@ export function evaluateSceneAtProgress(rawP: number, target: SceneState = scene
             ? act4T
             : act5T;
 
-  target.cinematography.caretCharProgress = Math.min(1, actLocalT / 0.82);
+  target.cinematography.caretCharProgress = Math.min(1, actLocalT / 0.78);
 
   // Smooth side swap & kinetic diamond pulse across act cuts
   let cardSide: number = CARD_SIDE[actIndex];
@@ -232,18 +239,20 @@ export function evaluateSceneAtProgress(rawP: number, target: SceneState = scene
   target.camera.lookAtY = compact ? -1.1 : Math.sin(p * Math.PI * 2) * 0.1;
   target.camera.lookAtZ = 0;
 
-  // 5-Stage 3D Motion-Design Diamond Pipeline
-  target.pipeline.pointExpand = 0.22 + 0.78 * smoothstep(0.0, 0.18, p);
-  target.pipeline.edgeDraw = smoothstep(0.19, 0.43, p);
-  target.pipeline.gyroScale = smoothstep(0.21, 0.42, p);
-  target.pipeline.faceAssemble = smoothstep(0.45, 0.69, p);
-  target.pipeline.scanHaloY = lerp(2.1, -2.1, smoothstep(0.45, 0.69, p));
-  target.pipeline.coreGlow = smoothstep(0.69, 0.88, p);
-  target.pipeline.lightAzimuth = lerp(-Math.PI * 0.6, Math.PI * 0.6, act4T) + act5T * 0.35;
-  target.pipeline.lightElevation = lerp(0.28, 0.62, act4T);
-  target.pipeline.shadeMix = smoothstep(0.68, 0.89, p);
+  // 5-Stage Blender-Grade .glb Diamond Motion-Design Pipeline
+  target.pipeline.pointExpand = 0.16 + 0.84 * smoothstep(0.0, 0.17, p);
+  target.pipeline.edgeDraw = smoothstep(0.2, 0.42, p);
+  target.pipeline.gyroScale = smoothstep(0.21, 0.39, p);
+  target.pipeline.gimbalUnfold = smoothstep(0.22, 0.44, p);
+  target.pipeline.faceAssemble = smoothstep(0.45, 0.68, p);
+  target.pipeline.scanHaloY = lerp(2.15, -2.15, smoothstep(0.45, 0.68, p));
+  target.pipeline.coreGlow = smoothstep(0.69, 0.86, p);
+  target.pipeline.seamBreathe = bell(0.7, 0.88, p);
+  target.pipeline.lightAzimuth = lerp(-Math.PI * 0.65, Math.PI * 0.65, act4T) + act5T * 0.35;
+  target.pipeline.lightElevation = lerp(0.25, 0.6, act4T);
+  target.pipeline.shadeMix = smoothstep(0.66, 0.88, p);
   target.pipeline.vsyncWipe = smoothstep(0.9, 0.99, p);
-  target.pipeline.bloomIntensity = lerp(0.65, 0.98, smoothstep(0.2, 0.95, p));
+  target.pipeline.bloomIntensity = lerp(0.62, 0.88, smoothstep(0.2, 0.95, p));
 
   // Single compact 3D floating StoryCard (camera-local coords, softly damped in SpatialIdePane)
   const cardHide = Math.min(1, cutBell * 1.35);
@@ -350,7 +359,7 @@ export function useMasterScrollEngine(
           trigger: track,
           start: 'top top',
           end: 'bottom bottom',
-          scrub: reducedMotion ? true : 0.45,
+          scrub: reducedMotion ? true : 0.72,
           onUpdate: (self) => {
             sceneState.rawScrollProgress = self.progress;
             const rawVel = self.getVelocity() / 3200;

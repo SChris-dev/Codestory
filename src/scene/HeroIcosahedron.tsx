@@ -1,3 +1,4 @@
+import { useGLTF } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -12,12 +13,18 @@ import {
   uiSettings,
 } from '../engine/sceneState';
 import { getIcosahedronData } from '../lib/ieee754';
-import icosahedronVert from './shaders/icosahedron.vert.glsl?raw';
-import surfaceFrag from './shaders/surface.frag.glsl?raw';
 
-// Pre-allocated module scratch objects (zero per-frame heap allocations)
+const MODEL_URL = `${import.meta.env.BASE_URL}models/codestory_diamond.glb`;
+useGLTF.preload(MODEL_URL);
+
+// Pre-allocated scratch math objects (zero per-frame heap allocations)
+const UP_VEC = new THREE.Vector3(0, 1, 0);
 const scratchObj = new THREE.Object3D();
 const scratchVec = new THREE.Vector3();
+const scratchA = new THREE.Vector3();
+const scratchB = new THREE.Vector3();
+const scratchDir = new THREE.Vector3();
+const scratchQuat = new THREE.Quaternion();
 const scratchLook = new THREE.Vector3();
 const scratchWorld = new THREE.Vector3();
 const scratchColor = new THREE.Color();
@@ -30,110 +37,239 @@ const cThermalB = new THREE.Color('#ffd000');
 const cWireA = new THREE.Color('#10f5a0');
 const cWireB = new THREE.Color('#00f0ff');
 
+// Module-scope shader uniform bag bound to CrystalShards MeshPhysicalMaterial.onBeforeCompile
+const shardUniforms = {
+  uAssemble: { value: 0 },
+  uBreathe: { value: 0 },
+  uScanY: { value: 2.15 },
+  uScanActive: { value: 0 },
+  uVsyncWipe: { value: 0 },
+  uHoveredFace: { value: -1 },
+  uHighlightTerm: { value: 0 },
+  uScrollVelocity: { value: 0 },
+  uShadeMix: { value: 0 },
+  uAccentA: { value: new THREE.Color('#00f0ff') },
+  uAccentB: { value: new THREE.Color('#ff9e00') },
+  uLightDir: { value: new THREE.Vector3(-1, 0.5, 0.5) },
+};
+
+/** Classic After-Effects back.out overshoot curve for crisp mechanical snap. */
+function backOut(t: number, s = 1.65): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const u = t - 1;
+  return 1 + (s + 1) * u * u * u + s * u * u;
+}
+
+function getMeshGeometry(
+  nodes: Record<string, THREE.Object3D>,
+  name: string,
+): THREE.BufferGeometry {
+  const obj = nodes[name];
+  if (obj && obj instanceof THREE.Mesh) {
+    return obj.geometry;
+  }
+  return new THREE.IcosahedronGeometry(1, 0);
+}
+
 export function HeroIcosahedron() {
   const ico = useMemo(() => getIcosahedronData(1.65), []);
+  const { nodes } = useGLTF(MODEL_URL);
+
+  const geometries = useMemo(
+    () => ({
+      shards: getMeshGeometry(nodes, 'CrystalShards'),
+      core: getMeshGeometry(nodes, 'BrilliantCore'),
+      socket: getMeshGeometry(nodes, 'VertexSocket'),
+      strut: getMeshGeometry(nodes, 'HexStrut'),
+      gimbalOuter: getMeshGeometry(nodes, 'GimbalOuter'),
+      gimbalMid: getMeshGeometry(nodes, 'GimbalMid'),
+      gimbalInner: getMeshGeometry(nodes, 'GimbalInner'),
+    }),
+    [nodes],
+  );
+
   const groupRef = useRef<THREE.Group>(null);
-  const meshRef = useRef<THREE.Mesh>(null);
+  const shardsMeshRef = useRef<THREE.Mesh>(null);
   const coreMeshRef = useRef<THREE.Mesh>(null);
-  const vertNodesRef = useRef<THREE.InstancedMesh>(null);
-  const vertRingsRef = useRef<THREE.InstancedMesh>(null);
-  const edgeLinesRef = useRef<THREE.LineSegments>(null);
-  const gyroOuterRef = useRef<THREE.Mesh>(null);
-  const gyroInnerRef = useRef<THREE.Mesh>(null);
+  const coreLightRef = useRef<THREE.PointLight>(null);
+  const socketsRef = useRef<THREE.InstancedMesh>(null);
+  const socketRingsRef = useRef<THREE.InstancedMesh>(null);
+  const strutsRef = useRef<THREE.InstancedMesh>(null);
+  const gimbalOuterRef = useRef<THREE.Mesh>(null);
+  const gimbalMidRef = useRef<THREE.Mesh>(null);
+  const gimbalInnerRef = useRef<THREE.Mesh>(null);
   const scanHaloRef = useRef<THREE.Mesh>(null);
   const vsyncRingRef = useRef<THREE.Mesh>(null);
 
   const dragLastRef = useRef<{ x: number; y: number } | null>(null);
-  const lastEdgeKeyRef = useRef<number>(-1);
+  const lastStrutKeyRef = useRef<number>(-1);
 
-  // Main 20-plate outer diamond BufferGeometry with GPU exploded-CAD face attributes
-  const heroGeometry = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(ico.positions, 3));
-    g.setAttribute('aFaceCenter', new THREE.BufferAttribute(ico.faceCenters, 3));
-    g.setAttribute('aFaceNormal', new THREE.BufferAttribute(ico.faceNormals, 3));
-    g.setAttribute('aBarycentric', new THREE.BufferAttribute(ico.barycentrics, 3));
-    g.setAttribute('aVertexId', new THREE.BufferAttribute(ico.vertexIds, 1));
-    g.setAttribute('aFaceId', new THREE.BufferAttribute(ico.faceIds, 1));
-    return g;
-  }, [ico]);
-
-  const heroMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: icosahedronVert,
-        fragmentShader: surfaceFrag,
-        uniforms: {
-          uFaceAssemble: { value: 0 },
-          uHoveredVertex: { value: -1 },
-          uHoveredFace: { value: -1 },
-          uScrollVelocity: { value: 0 },
-          uLightDir: { value: new THREE.Vector3(-1, 0.5, 0.5) },
-          uShadeMix: { value: 0 },
-          uWireAlpha: { value: 0 },
-          uSolidAlpha: { value: 0 },
-          uScanHaloY: { value: 2.1 },
-          uScanActive: { value: 0 },
-          uVsyncWipe: { value: 0 },
-          uRimPower: { value: 2.6 },
-          uWireOverlay: { value: 0.35 },
-          uHighlightTerm: { value: 0 },
-          uCyan: { value: new THREE.Color('#00f0ff') },
-          uAmber: { value: new THREE.Color('#ff9e00') },
-          uMagenta: { value: new THREE.Color('#ff3366') },
-          uVoid: { value: new THREE.Color('#05060a') },
-        },
-        transparent: true,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
-
-  // 30 unique progressive tip-to-tip shooting edge beams (1 single LineSegments draw call)
-  const edgeLinesObj = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    const posArr = new Float32Array(ico.edges.length * 2 * 3);
-    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-    const mat = new THREE.LineBasicMaterial({
-      color: '#00f0ff',
+  // Sculpted PBR iridescent obsidian-crystal MeshPhysicalMaterial augmented with AE GPU vortex assembly
+  const crystalMaterial = useMemo(() => {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#07111e',
+      metalness: 0.14,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      iridescence: 0.95,
+      iridescenceIOR: 1.42,
+      iridescenceThicknessRange: [120, 480],
+      envMapIntensity: 2.5,
       transparent: true,
-      opacity: 0.9,
-      toneMapped: false,
+      opacity: 0.94,
+      side: THREE.DoubleSide,
     });
-    const ls = new THREE.LineSegments(geo, mat);
-    ls.frustumCulled = false;
-    return ls;
-  }, [ico.edges.length]);
+
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, shardUniforms);
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          attribute vec4 _shard_info;
+          attribute vec3 _shard_center;
+          attribute vec3 _shard_normal;
+          uniform float uAssemble;
+          uniform float uBreathe;
+          uniform float uHoveredFace;
+          uniform float uScrollVelocity;
+          varying vec4 vShardInfo;
+          varying vec3 vShardLocalPos;
+          varying float vShardVis;
+          varying vec3 vShardNormWorld;
+
+          mat3 aeRotAxis(vec3 axis, float ang) {
+            float c = cos(ang);
+            float s = sin(ang);
+            float t = 1.0 - c;
+            return mat3(
+              t * axis.x * axis.x + c,          t * axis.x * axis.y - s * axis.z, t * axis.x * axis.z + s * axis.y,
+              t * axis.x * axis.y + s * axis.z, t * axis.y * axis.y + c,          t * axis.y * axis.z - s * axis.x,
+              t * axis.x * axis.z - s * axis.y, t * axis.y * axis.z + s * axis.x, t * axis.z * axis.z + c
+            );
+          }`,
+        )
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+          float sIdx = _shard_info.x;
+          float sT = clamp(uAssemble * 1.65 - (sIdx / 19.0) * 0.65, 0.0, 1.0);
+          float sPlateScale = smoothstep(0.0, 0.22, sT);
+          float sBm = sT - 1.0;
+          float sBackOut = sT <= 0.001 ? 0.0 : (1.0 + 2.70158 * sBm * sBm * sBm + 1.70158 * sBm * sBm);
+          float sRem = 1.0 - sBackOut;
+          float sSwirl = (1.0 - smoothstep(0.0, 1.0, sT)) * 1.85;
+          vec3 sTiltAxis = normalize(cross(_shard_normal, vec3(0.23, 1.0, 0.37)));
+          mat3 sTumbleMat = aeRotAxis(sTiltAxis, sRem * 2.45);
+          mat3 sSwirlMat = aeRotAxis(vec3(0.0, 1.0, 0.0), sSwirl);
+          objectNormal = normalize(sSwirlMat * (sTumbleMat * objectNormal));`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          vec3 sRel = (transformed - _shard_center) * sPlateScale;
+          vec3 sRotRel = sTumbleMat * sRel;
+          float sFaceHit = step(abs(sIdx - uHoveredFace), 0.25);
+          float sPush = sRem * 1.75 + uBreathe * 0.28 + sFaceHit * 0.18 * smoothstep(0.5, 1.0, sT);
+          vec3 sPos = _shard_center + _shard_normal * sPush + sRotRel;
+          sPos = sSwirlMat * sPos;
+          sPos.x += uScrollVelocity * sPos.y * 0.05;
+          transformed = sPos;
+          vShardInfo = _shard_info;
+          vShardLocalPos = sPos;
+          vShardVis = sPlateScale;
+          vShardNormWorld = normalize(mat3(modelMatrix) * objectNormal);`,
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform float uScanY;
+          uniform float uScanActive;
+          uniform float uVsyncWipe;
+          uniform float uHoveredFace;
+          uniform float uHighlightTerm;
+          uniform float uShadeMix;
+          uniform vec3 uAccentA;
+          uniform vec3 uAccentB;
+          uniform vec3 uLightDir;
+          varying vec4 vShardInfo;
+          varying vec3 vShardLocalPos;
+          varying float vShardVis;
+          varying vec3 vShardNormWorld;`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          if (vShardVis < 0.02) discard;
+          diffuseColor.a *= vShardVis;
+
+          vec3 sN = normalize(vShardNormWorld);
+          vec3 sV = normalize(vViewPosition);
+          float sDiff = max(dot(sN, normalize(uLightDir)), 0.0);
+          float sFres = pow(1.0 - clamp(abs(dot(normalize(normal), sV)), 0.0, 1.0), 2.4);
+          float sBevel = vShardInfo.z;
+          float sPavilion = step(1.5, vShardInfo.y);
+
+          vec3 bevelGlow = mix(uAccentA, uAccentB, sFres * 0.65) * sBevel * (0.14 + 0.36 * uShadeMix);
+          vec3 pavilionGlow = uAccentB * sPavilion * (0.15 + 0.58 * uShadeMix);
+          vec3 rimGlow = uAccentB * sFres * (0.24 + 0.72 * uShadeMix);
+          vec3 crownGlow = uAccentA * sDiff * (0.12 + 0.34 * uShadeMix);
+
+          float scanGlow = smoothstep(0.26, 0.0, abs(vShardLocalPos.y - uScanY)) * uScanActive;
+          vec3 scanCol = mix(uAccentA, vec3(1.0, 0.2, 0.45), 0.55) * scanGlow * 1.9;
+
+          float wipeCoord = (vShardLocalPos.y + 1.85) / 3.7;
+          float wipeBand = smoothstep(0.1, 0.0, abs(wipeCoord - uVsyncWipe)) * step(0.01, uVsyncWipe) * step(uVsyncWipe, 0.99);
+          vec3 wipeCol = uAccentA * wipeBand * 2.2;
+
+          float faceHit = step(abs(vShardInfo.x - uHoveredFace), 0.25);
+          vec3 hitCol = uAccentB * faceHit * 0.9;
+
+          totalEmissiveRadiance += bevelGlow + pavilionGlow + rimGlow + crownGlow + scanCol + wipeCol + hitCol;
+
+          if (uHighlightTerm > 0.5 && uHighlightTerm < 1.5) {
+            totalEmissiveRadiance = uAccentA * (0.28 + sDiff * 1.45);
+          } else if (uHighlightTerm >= 1.5 && uHighlightTerm < 2.5) {
+            totalEmissiveRadiance = uAccentB * (0.18 + sFres * 1.95 + sBevel * 0.65);
+          } else if (uHighlightTerm >= 2.5) {
+            totalEmissiveRadiance = abs(sN) * 1.1;
+          }`,
+        );
+    };
+
+    return mat;
+  }, []);
 
   useEffect(() => {
     return () => {
-      heroGeometry.dispose();
-      heroMaterial.dispose();
-      edgeLinesObj.geometry.dispose();
-      (edgeLinesObj.material as THREE.Material).dispose();
+      crystalMaterial.dispose();
     };
-  }, [edgeLinesObj, heroGeometry, heroMaterial]);
+  }, [crystalMaterial]);
 
   useEffect(() => {
-    const nodes = vertNodesRef.current;
-    if (!nodes) return;
+    const sockets = socketsRef.current;
+    if (!sockets) return;
     for (let i = 0; i < 12; i += 1) {
-      nodes.setColorAt(i, cCyan);
+      sockets.setColorAt(i, cCyan);
     }
-    if (nodes.instanceColor) nodes.instanceColor.needsUpdate = true;
+    if (sockets.instanceColor) sockets.instanceColor.needsUpdate = true;
   }, []);
 
   useFrame((_state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const grp = groupRef.current;
-    const mesh = meshRef.current;
-    if (!grp || !mesh) return;
+    const shardsMesh = shardsMeshRef.current;
+    if (!grp || !shardsMesh) return;
 
-    const hUniforms = (mesh.material as THREE.ShaderMaterial).uniforms;
     const p = sceneState.progress;
     const pipe = sceneState.pipeline;
 
-    // Diamond owns the world origin on desktop; elevated on compact viewports above bottom sheet
+    // Diamond commands the world origin on desktop; elevated on mobile above bottom sheet
     const heroX = 0;
     const heroY = uiSettings.isCompactViewport ? 0.85 : 0;
     grp.position.set(heroX, heroY, 0);
@@ -150,17 +286,17 @@ export function HeroIcosahedron() {
       interactiveUniforms.orbitVelPitch *= inertiaDecay;
     }
 
-    // Continuous scroll-driven spin + subtle kinetic scale punch across act cuts
-    const scrollSpinY = Math.pow(p, 1.35) * Math.PI * 2.8;
-    const scrollSpinX = Math.sin(p * Math.PI * 2.5) * 0.32;
+    // Continuous scroll-driven sculptural spin + kinetic cut pulse
+    const scrollSpinY = Math.pow(p, 1.3) * Math.PI * 2.6;
+    const scrollSpinX = Math.sin(p * Math.PI * 2.2) * 0.28;
     grp.rotation.set(
       scrollSpinX + interactiveUniforms.orbitPitchOffset,
       scrollSpinY + interactiveUniforms.orbitYawOffset,
       0,
     );
-    grp.scale.setScalar(1 + sceneState.cinematography.cutPulse * 0.14);
+    grp.scale.setScalar(1 + sceneState.cinematography.cutPulse * 0.12);
     grp.updateMatrixWorld(true);
-    liveMatricesRef.modelElements.set(mesh.matrixWorld.elements);
+    liveMatricesRef.modelElements.set(shardsMesh.matrixWorld.elements);
 
     // Palette colors (ICE / FIRE / NEON)
     const primaryCol =
@@ -176,27 +312,25 @@ export function HeroIcosahedron() {
           ? cWireB
           : cAmber;
 
-    (hUniforms.uCyan.value as THREE.Color).copy(primaryCol);
-    (hUniforms.uAmber.value as THREE.Color).copy(secondaryCol);
-
-    // Sweeping light vector (Act 4 -> 5)
+    // Sweeping studio light direction
     const az = pipe.lightAzimuth + interactiveUniforms.lightAngleOffset;
     const el = pipe.lightElevation;
-    (hUniforms.uLightDir.value as THREE.Vector3)
+    shardUniforms.uLightDir.value
       .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
       .normalize();
 
-    // 1. 12 Spiral Vertex Beacons + 12 Spinning 3D Target Reticle Rings
-    const expand = pipe.pointExpand;
-    const spiralAngle = (1 - expand) * 2.2;
+    // 1. 12 Sculpted Stellated Vertex Sockets + 12 Spinning Target Rings
+    const expandT = (pipe.pointExpand - 0.16) / 0.84;
+    const expand = 0.16 + 0.84 * backOut(Math.max(0, Math.min(1, expandT)), 1.35);
+    const spiralAngle = (1 - Math.min(1, expandT)) * 2.4;
     const cosS = Math.cos(spiralAngle);
     const sinS = Math.sin(spiralAngle);
     const hoveredVert = cursorLinkTarget.kind === 'vertex' ? cursorLinkTarget.index : -1;
-    const vNodes = vertNodesRef.current;
-    const vRings = vertRingsRef.current;
+    const sockets = socketsRef.current;
+    const sRings = socketRingsRef.current;
 
-    const nodeVis = p < 0.48 ? 1 : Math.max(0.22, 1 - (p - 0.48) * 1.4);
-    const ringVis = p < 0.25 ? 1 : Math.max(0, 1 - (p - 0.25) / 0.18);
+    const socketScaleVis = p < 0.5 ? 1 : Math.max(0.45, 1 - (p - 0.5) * 1.1);
+    const ringVis = p < 0.24 ? 1 : Math.max(0, 1 - (p - 0.24) / 0.16);
 
     for (let i = 0; i < 12; i += 1) {
       const rec = ico.uniqueVertices[i];
@@ -209,171 +343,209 @@ export function HeroIcosahedron() {
       deformedLocal[i * 3 + 2] = rz;
 
       scratchVec.set(rx, ry, rz);
-      scratchWorld.copy(scratchVec).applyMatrix4(mesh.matrixWorld);
+      scratchWorld.copy(scratchVec).applyMatrix4(shardsMesh.matrixWorld);
       liveMatricesRef.deformedVertices[i * 3] = scratchWorld.x;
       liveMatricesRef.deformedVertices[i * 3 + 1] = scratchWorld.y;
       liveMatricesRef.deformedVertices[i * 3 + 2] = scratchWorld.z;
 
       const isHovered = i === hoveredVert;
-      if (vNodes) {
-        const s = (isHovered ? 0.15 : 0.072) * nodeVis;
+      if (sockets) {
+        const s = (isHovered ? 0.17 : 0.088) * socketScaleVis;
         scratchObj.position.set(rx, ry, rz);
-        scratchObj.rotation.set(p * 3.2, p * 2.4, 0);
+        scratchObj.rotation.set(p * 3.0 + i * 0.4, p * 2.4, 0);
         scratchObj.scale.setScalar(s);
         scratchObj.updateMatrix();
-        vNodes.setMatrixAt(i, scratchObj.matrix);
+        sockets.setMatrixAt(i, scratchObj.matrix);
         scratchColor.copy(isHovered ? secondaryCol : primaryCol);
-        vNodes.setColorAt(i, scratchColor);
+        sockets.setColorAt(i, scratchColor);
       }
 
-      if (vRings && ringVis > 0.01) {
+      if (sRings && ringVis > 0.01) {
         scratchObj.position.set(rx, ry, rz);
         scratchLook.set(rx * 2, ry * 2, rz * 2);
         scratchObj.lookAt(scratchLook);
-        scratchObj.rotateZ(p * 4 + i * 0.5);
-        scratchObj.scale.setScalar((isHovered ? 0.15 : 0.088) * ringVis);
+        scratchObj.rotateZ(p * 4.5 + i * 0.55);
+        scratchObj.scale.setScalar((isHovered ? 0.16 : 0.095) * ringVis);
         scratchObj.updateMatrix();
-        vRings.setMatrixAt(i, scratchObj.matrix);
+        sRings.setMatrixAt(i, scratchObj.matrix);
       }
     }
-    if (vNodes) {
-      vNodes.instanceMatrix.needsUpdate = true;
-      if (vNodes.instanceColor) vNodes.instanceColor.needsUpdate = true;
+    if (sockets) {
+      sockets.instanceMatrix.needsUpdate = true;
+      if (sockets.instanceColor) sockets.instanceColor.needsUpdate = true;
     }
-    if (vRings) {
-      vRings.visible = ringVis > 0.01;
-      if (vRings.visible) {
-        vRings.instanceMatrix.needsUpdate = true;
-        (vRings.material as THREE.MeshBasicMaterial).color.copy(primaryCol);
-        (vRings.material as THREE.MeshBasicMaterial).opacity = ringVis * 0.65;
+    if (sRings) {
+      sRings.visible = ringVis > 0.01;
+      if (sRings.visible) {
+        sRings.instanceMatrix.needsUpdate = true;
+        (sRings.material as THREE.MeshBasicMaterial).color.copy(primaryCol);
+        (sRings.material as THREE.MeshBasicMaterial).opacity = ringVis * 0.68;
       }
     }
 
-    // 2. 30 Progressive Tip-to-Tip Shooting Edge Beams
-    const edgesMesh = edgeLinesRef.current;
-    if (edgesMesh) {
-      const edgeFade = p < 0.7 ? 1 : Math.max(0.28, 1 - (p - 0.7) * 2.2);
-      edgesMesh.visible = pipe.edgeDraw > 0.005;
-      if (edgesMesh.visible) {
-        const edgeMat = edgesMesh.material as THREE.LineBasicMaterial;
-        edgeMat.color.copy(primaryCol);
-        edgeMat.opacity = edgeFade * 0.88;
+    // 2. 30 Sculpted Volumetric 3D HexStrut Exoskeleton Rods (Telescoping with Back-Out Snap)
+    const struts = strutsRef.current;
+    if (struts) {
+      const showStruts = pipe.edgeDraw > 0.004;
+      struts.visible = showStruts;
+      if (showStruts) {
+        const strutMat = struts.material as THREE.MeshStandardMaterial;
+        strutMat.emissive.copy(primaryCol);
+        strutMat.emissiveIntensity = p < 0.7 ? 0.65 : 0.32;
 
-        const cacheKey = Math.round(pipe.edgeDraw * 1000) + Math.round(expand * 1000) * 2000;
-        if (cacheKey !== lastEdgeKeyRef.current) {
-          lastEdgeKeyRef.current = cacheKey;
-          const posAttr = edgesMesh.geometry.attributes.position as THREE.BufferAttribute;
-          const arr = posAttr.array as Float32Array;
+        const strutKey = Math.round(pipe.edgeDraw * 1000) + Math.round(expand * 1000) * 2000;
+        if (strutKey !== lastStrutKeyRef.current) {
+          lastStrutKeyRef.current = strutKey;
           const totalEdges = ico.edges.length;
           for (let e = 0; e < totalEdges; e += 1) {
             const [aIdx, bIdx] = ico.edges[e];
-            const tRaw = pipe.edgeDraw * 1.6 - (e / (totalEdges - 1)) * 0.6;
-            const edgeT = tRaw < 0 ? 0 : tRaw > 1 ? 1 : tRaw;
+            const rawT = pipe.edgeDraw * 1.6 - (e / (totalEdges - 1)) * 0.6;
+            const clampedT = rawT < 0 ? 0 : rawT > 1 ? 1 : rawT;
+            if (clampedT <= 0.002) {
+              scratchObj.position.set(0, 0, 0);
+              scratchObj.scale.setScalar(0.0001);
+              scratchObj.updateMatrix();
+              struts.setMatrixAt(e, scratchObj.matrix);
+              continue;
+            }
 
-            const ax = deformedLocal[aIdx * 3];
-            const ay = deformedLocal[aIdx * 3 + 1];
-            const az = deformedLocal[aIdx * 3 + 2];
-            const bx = deformedLocal[bIdx * 3];
-            const by = deformedLocal[bIdx * 3 + 1];
-            const bz = deformedLocal[bIdx * 3 + 2];
+            const snapT = backOut(clampedT, 1.45);
+            scratchA.set(
+              deformedLocal[aIdx * 3],
+              deformedLocal[aIdx * 3 + 1],
+              deformedLocal[aIdx * 3 + 2],
+            );
+            scratchB.set(
+              deformedLocal[bIdx * 3],
+              deformedLocal[bIdx * 3 + 1],
+              deformedLocal[bIdx * 3 + 2],
+            );
+            scratchDir.subVectors(scratchB, scratchA);
+            const len = scratchDir.length();
+            if (len < 1e-4) continue;
+            scratchDir.divideScalar(len);
+            scratchQuat.setFromUnitVectors(UP_VEC, scratchDir);
 
-            const o = e * 6;
-            arr[o] = ax;
-            arr[o + 1] = ay;
-            arr[o + 2] = az;
-            arr[o + 3] = ax + (bx - ax) * edgeT;
-            arr[o + 4] = ay + (by - ay) * edgeT;
-            arr[o + 5] = az + (bz - az) * edgeT;
+            const radialThick = 0.85 + Math.sin(clampedT * Math.PI) * 0.45;
+            scratchObj.position.copy(scratchA);
+            scratchObj.quaternion.copy(scratchQuat);
+            scratchObj.scale.set(radialThick, Math.max(0.001, len * snapT), radialThick);
+            scratchObj.updateMatrix();
+            struts.setMatrixAt(e, scratchObj.matrix);
           }
-          posAttr.needsUpdate = true;
+          struts.instanceMatrix.needsUpdate = true;
         }
       }
     }
 
-    // 3. 20-Plate GPU Exploded CAD Crystal Mesh
-    mesh.visible = pipe.faceAssemble > 0.004;
-    if (mesh.visible) {
-      hUniforms.uFaceAssemble.value = pipe.faceAssemble;
-      hUniforms.uScrollVelocity.value = sceneState.scrollVelocity;
-      hUniforms.uHoveredVertex.value = hoveredVert;
-      hUniforms.uHoveredFace.value =
+    // 3. 20 Sculpted Beveled Crystal Shards (GPU Vortex + Back-Out Assembly + Seam Breathe)
+    shardsMesh.visible = pipe.faceAssemble > 0.004;
+    if (shardsMesh.visible) {
+      shardUniforms.uAssemble.value = pipe.faceAssemble;
+      shardUniforms.uBreathe.value = pipe.seamBreathe;
+      shardUniforms.uScanY.value = pipe.scanHaloY;
+      shardUniforms.uScanActive.value = p >= 0.44 && p <= 0.7 ? 1.0 : 0.0;
+      shardUniforms.uVsyncWipe.value = pipe.vsyncWipe;
+      shardUniforms.uHoveredFace.value =
         cursorLinkTarget.kind === 'triangle' ? cursorLinkTarget.index : -1;
-      hUniforms.uHighlightTerm.value =
+      shardUniforms.uHighlightTerm.value =
         cursorLinkTarget.kind === 'shader-term' ? cursorLinkTarget.index : 0;
-      hUniforms.uShadeMix.value = pipe.shadeMix;
-      hUniforms.uRimPower.value = interactiveUniforms.rimPower;
-      hUniforms.uWireOverlay.value =
-        interactiveUniforms.paletteMode === 'wire' ? 1.0 : interactiveUniforms.wireOverlay;
-      hUniforms.uScanHaloY.value = pipe.scanHaloY;
-      hUniforms.uScanActive.value = p >= 0.44 && p <= 0.71 ? 1.0 : 0.0;
-      hUniforms.uVsyncWipe.value = pipe.vsyncWipe;
+      shardUniforms.uScrollVelocity.value = sceneState.scrollVelocity;
+      shardUniforms.uShadeMix.value = pipe.shadeMix;
+      shardUniforms.uAccentA.value.copy(primaryCol);
+      shardUniforms.uAccentB.value.copy(secondaryCol);
 
-      const wireAlpha = p < 0.7 ? 0.85 : 0.42;
-      const solidAlpha =
-        interactiveUniforms.paletteMode === 'wire' && p > 0.9
-          ? 0.24
-          : p < 0.7
-            ? 0.62
-            : p < 0.9
-              ? 0.78
-              : 0.86;
-      hUniforms.uWireAlpha.value = wireAlpha;
-      hUniforms.uSolidAlpha.value = solidAlpha;
+      const pMat = shardsMesh.material as THREE.MeshPhysicalMaterial;
+      pMat.wireframe = interactiveUniforms.paletteMode === 'wire' && p > 0.9;
     }
 
-    // 4. Counter-Rotating Glowing Inner Diamond Core (Act 4 -> 5)
+    // 4. Sculpted 64-Facet Brilliant-Cut Inner Diamond Core + Internal Point Light
     if (coreMeshRef.current) {
-      coreMeshRef.current.visible = pipe.coreGlow > 0.01;
-      if (coreMeshRef.current.visible) {
-        const s = 0.25 + pipe.coreGlow * 0.75;
-        coreMeshRef.current.scale.setScalar(s);
-        coreMeshRef.current.rotation.set(-scrollSpinX * 1.3, -scrollSpinY * 1.45, p * 1.2);
-        const coreMat = coreMeshRef.current.material as THREE.MeshBasicMaterial;
-        coreMat.color.copy(secondaryCol);
-        coreMat.opacity = pipe.coreGlow * 0.62;
+      const coreVis = pipe.coreGlow > 0.01 || pipe.pointExpand < 0.98;
+      coreMeshRef.current.visible = coreVis;
+      if (coreVis) {
+        const seedScale = pipe.pointExpand < 0.98 ? (1 - expandT) * 0.35 : 0;
+        const activeScale = pipe.coreGlow > 0.01 ? 0.25 + backOut(pipe.coreGlow, 1.3) * 0.78 : seedScale;
+        coreMeshRef.current.scale.setScalar(Math.max(0.01, activeScale));
+        coreMeshRef.current.rotation.set(
+          -scrollSpinX * 1.25,
+          -scrollSpinY * 1.6,
+          Math.sin(p * Math.PI * 3) * 0.25,
+        );
+        const coreMat = coreMeshRef.current.material as THREE.MeshPhysicalMaterial;
+        coreMat.emissive.copy(secondaryCol);
+        coreMat.emissiveIntensity =
+          0.35 + pipe.coreGlow * 1.35 + pipe.seamBreathe * 1.45 + seedScale * 1.2;
+      }
+    }
+    if (coreLightRef.current) {
+      coreLightRef.current.color.copy(secondaryCol);
+      coreLightRef.current.intensity = pipe.coreGlow * 3.8 + pipe.seamBreathe * 6.5;
+    }
+
+    // 5. 3 Sculpted Toothed 3D Astrolabe Gimbal Rings (Unfolding 0° -> 3-Axis Sphere)
+    const gScale = backOut(pipe.gyroScale, 1.35);
+    const unfold = pipe.gimbalUnfold;
+    if (gimbalOuterRef.current) {
+      gimbalOuterRef.current.visible = pipe.gyroScale > 0.01;
+      if (gimbalOuterRef.current.visible) {
+        gimbalOuterRef.current.scale.setScalar(0.35 + gScale * 0.65);
+        gimbalOuterRef.current.rotation.set(
+          unfold * 0.98 + p * 0.65,
+          p * 1.45,
+          unfold * 0.24,
+        );
+        const m = gimbalOuterRef.current.material as THREE.MeshStandardMaterial;
+        m.emissive.copy(primaryCol);
+        m.emissiveIntensity = 0.26 + pipe.shadeMix * 0.22;
+      }
+    }
+    if (gimbalMidRef.current) {
+      gimbalMidRef.current.visible = pipe.gyroScale > 0.01;
+      if (gimbalMidRef.current.visible) {
+        gimbalMidRef.current.scale.setScalar(0.3 + gScale * 0.7);
+        gimbalMidRef.current.rotation.set(
+          -unfold * 1.08 - p * 0.55,
+          -p * 1.2,
+          unfold * 0.52,
+        );
+        const m = gimbalMidRef.current.material as THREE.MeshStandardMaterial;
+        m.emissive.copy(secondaryCol);
+        m.emissiveIntensity = 0.22 + pipe.shadeMix * 0.25;
+      }
+    }
+    if (gimbalInnerRef.current) {
+      gimbalInnerRef.current.visible = pipe.gyroScale > 0.01;
+      if (gimbalInnerRef.current.visible) {
+        gimbalInnerRef.current.scale.setScalar(0.4 + gScale * 0.6);
+        gimbalInnerRef.current.rotation.set(
+          unfold * 1.48,
+          p * 2.1,
+          -unfold * 0.45 - p * 0.5,
+        );
+        const m = gimbalInnerRef.current.material as THREE.MeshStandardMaterial;
+        m.emissive.copy(primaryCol);
+        m.emissiveIntensity = 0.3;
       }
     }
 
-    // 5. Dual Tilted 3D Motion-Graphics Gyroscope Rings (Act 2 -> 5)
-    const gScale = pipe.gyroScale;
-    if (gyroOuterRef.current) {
-      gyroOuterRef.current.visible = gScale > 0.01;
-      if (gyroOuterRef.current.visible) {
-        gyroOuterRef.current.scale.setScalar(0.4 + gScale * 0.6);
-        gyroOuterRef.current.rotation.set(0.58 + p * 0.9, p * 1.8, 0.22);
-        const m = gyroOuterRef.current.material as THREE.MeshBasicMaterial;
-        m.color.copy(primaryCol);
-        m.opacity = gScale * 0.28;
-      }
-    }
-    if (gyroInnerRef.current) {
-      gyroInnerRef.current.visible = gScale > 0.01;
-      if (gyroInnerRef.current.visible) {
-        gyroInnerRef.current.scale.setScalar(0.35 + gScale * 0.65);
-        gyroInnerRef.current.rotation.set(-0.74 - p * 0.65, -p * 1.4, 0.38);
-        const m = gyroInnerRef.current.material as THREE.MeshBasicMaterial;
-        m.color.copy(secondaryCol);
-        m.opacity = gScale * 0.22;
-      }
-    }
-
-    // 6. Act 3 Equatorial Laser Scan Halo
+    // 6. Chapter 3 Equatorial 3D Scan Halo
     if (scanHaloRef.current) {
-      const scanVis = p >= 0.44 && p <= 0.71;
+      const scanVis = p >= 0.44 && p <= 0.7;
       scanHaloRef.current.visible = scanVis;
       if (scanVis) {
         scanHaloRef.current.position.set(0, pipe.scanHaloY, 0);
-        const radiusPulse = 1 + (1 - Math.min(1, Math.abs(pipe.scanHaloY) / 2.1)) * 0.22;
+        const radiusPulse = 1 + (1 - Math.min(1, Math.abs(pipe.scanHaloY) / 2.15)) * 0.2;
         scanHaloRef.current.scale.set(radiusPulse, radiusPulse, 1);
       }
     }
 
-    // 7. Act 5 Radial VSync Shockwave Halo
+    // 7. Chapter 5 Radial VSync Shockwave Halo
     if (vsyncRingRef.current) {
       const ringVis = p > 0.9 && p < 0.995;
       vsyncRingRef.current.visible = ringVis;
       if (ringVis) {
-        const s = 0.9 + pipe.vsyncWipe * 1.5;
+        const s = 0.88 + pipe.vsyncWipe * 1.65;
         vsyncRingRef.current.scale.set(s, s, 1);
         (vsyncRingRef.current.material as THREE.MeshBasicMaterial).opacity =
           Math.sin(pipe.vsyncWipe * Math.PI) * 0.85;
@@ -381,7 +553,7 @@ export function HeroIcosahedron() {
     }
   });
 
-  // Act V direct 3D drag-to-orbit pointer handlers
+  // Chapter 5 direct 3D drag-to-orbit pointer handlers
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (sceneState.actIndex !== 4) return;
     e.stopPropagation();
@@ -413,11 +585,11 @@ export function HeroIcosahedron() {
 
   return (
     <group ref={groupRef}>
-      {/* Outer 20-Plate Exploded CAD Crystal Shell */}
+      {/* 1. Sculpted 20-Shard 45°-Beveled Crystal Shell (.glb + PBR MeshPhysicalMaterial) */}
       <mesh
-        ref={meshRef}
-        geometry={heroGeometry}
-        material={heroMaterial}
+        ref={shardsMeshRef}
+        geometry={geometries.shards}
+        material={crystalMaterial}
         frustumCulled={false}
         visible={false}
         onPointerOver={() => {
@@ -433,91 +605,123 @@ export function HeroIcosahedron() {
         onPointerUp={handlePointerUp}
       />
 
-      {/* Glowing Counter-Rotating Inner Diamond Core */}
-      <mesh ref={coreMeshRef} visible={false}>
-        <icosahedronGeometry args={[0.68, 0]} />
-        <meshBasicMaterial
-          color="#ff9e00"
-          wireframe
-          transparent
-          opacity={0}
-          toneMapped={false}
+      {/* 2. Sculpted 64-Facet Brilliant-Cut Inner Diamond Core (.glb) + Internal Glow Light */}
+      <mesh ref={coreMeshRef} geometry={geometries.core} visible={false}>
+        <meshPhysicalMaterial
+          color="#162238"
+          emissive="#ff9e00"
+          emissiveIntensity={0.6}
+          metalness={0.22}
+          roughness={0.04}
+          clearcoat={1.0}
+          clearcoatRoughness={0.03}
+          iridescence={1.0}
+          envMapIntensity={3.0}
         />
       </mesh>
+      <pointLight ref={coreLightRef} position={[0, 0, 0]} intensity={0} distance={5.8} decay={2} />
 
-      {/* 30 Progressive Tip-to-Tip Shooting Edge Beams */}
-      <primitive ref={edgeLinesRef} object={edgeLinesObj} />
-
-      {/* 12 Interactive Spiral Vertex Beacons */}
+      {/* 3. 30 Sculpted Volumetric 3D Collared HexStrut Exoskeleton Rods (.glb) */}
       <instancedMesh
-        ref={vertNodesRef}
-        args={[undefined, undefined, 12]}
+        ref={strutsRef}
+        args={[geometries.strut, undefined, ico.edges.length]}
+        frustumCulled={false}
+        visible={false}
+      >
+        <meshStandardMaterial
+          color="#0e1828"
+          emissive="#00f0ff"
+          emissiveIntensity={0.65}
+          metalness={0.92}
+          roughness={0.16}
+          envMapIntensity={2.2}
+        />
+      </instancedMesh>
+
+      {/* 4. 12 Sculpted 24-Facet Stellated Vertex Sockets (.glb) */}
+      <instancedMesh
+        ref={socketsRef}
+        args={[geometries.socket, undefined, 12]}
         frustumCulled={false}
         onPointerOver={(e) => {
           if (typeof e.instanceId === 'number') {
             e.stopPropagation();
-            setCursorLink('vertex', e.instanceId, `[point ${e.instanceId}]`);
+            setCursorLink('vertex', e.instanceId, `[socket ${e.instanceId}]`);
           }
         }}
         onPointerOut={() => {
           if (cursorLinkTarget.kind === 'vertex') clearCursorLink();
         }}
       >
-        <octahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial toneMapped={false} />
+        <meshStandardMaterial
+          color="#d8ecff"
+          metalness={0.92}
+          roughness={0.14}
+          envMapIntensity={2.3}
+        />
       </instancedMesh>
 
-      {/* 12 Spinning 3D Coordinate Target Reticle Rings */}
+      {/* 12 Spinning Precision Coordinate Target Rings */}
       <instancedMesh
-        ref={vertRingsRef}
+        ref={socketRingsRef}
         args={[undefined, undefined, 12]}
         frustumCulled={false}
       >
-        <ringGeometry args={[1.65, 2.05, 20]} />
+        <ringGeometry args={[1.65, 2.05, 24]} />
         <meshBasicMaterial
           color="#00f0ff"
           side={THREE.DoubleSide}
           transparent
-          opacity={0.65}
+          opacity={0.68}
           toneMapped={false}
         />
       </instancedMesh>
 
-      {/* Dual Tilted 3D Motion-Graphics Gyroscope Rings */}
-      <mesh ref={gyroOuterRef} visible={false}>
-        <ringGeometry args={[2.26, 2.295, 72]} />
-        <meshBasicMaterial
-          color="#00f0ff"
-          side={THREE.DoubleSide}
-          transparent
-          opacity={0.28}
-          toneMapped={false}
+      {/* 5. Three Sculpted 3D Toothed Machined Astrolabe Gimbal Rings (.glb) */}
+      <mesh ref={gimbalOuterRef} geometry={geometries.gimbalOuter} visible={false}>
+        <meshStandardMaterial
+          color="#0c1424"
+          emissive="#00f0ff"
+          emissiveIntensity={0.28}
+          metalness={0.92}
+          roughness={0.18}
+          envMapIntensity={2.2}
         />
       </mesh>
-      <mesh ref={gyroInnerRef} visible={false}>
-        <ringGeometry args={[2.56, 2.585, 64]} />
-        <meshBasicMaterial
-          color="#ff9e00"
-          side={THREE.DoubleSide}
-          transparent
-          opacity={0.22}
-          toneMapped={false}
+      <mesh ref={gimbalMidRef} geometry={geometries.gimbalMid} visible={false}>
+        <meshStandardMaterial
+          color="#17141f"
+          emissive="#ff9e00"
+          emissiveIntensity={0.24}
+          metalness={0.92}
+          roughness={0.18}
+          envMapIntensity={2.2}
+        />
+      </mesh>
+      <mesh ref={gimbalInnerRef} geometry={geometries.gimbalInner} visible={false}>
+        <meshStandardMaterial
+          color="#0d1728"
+          emissive="#00f0ff"
+          emissiveIntensity={0.3}
+          metalness={0.9}
+          roughness={0.16}
+          envMapIntensity={2.1}
         />
       </mesh>
 
-      {/* Act 3 Equatorial Laser Scan Halo */}
+      {/* 6. Chapter 3 Equatorial 3D Scan Halo */}
       <mesh ref={scanHaloRef} rotation={[Math.PI / 2, 0, 0]} visible={false}>
-        <ringGeometry args={[1.74, 1.9, 64]} />
+        <ringGeometry args={[1.76, 1.92, 64]} />
         <meshBasicMaterial
           color="#ff3366"
           side={THREE.DoubleSide}
           transparent
-          opacity={0.82}
+          opacity={0.84}
           toneMapped={false}
         />
       </mesh>
 
-      {/* Act 5 Radial VSync Shockwave Halo */}
+      {/* 7. Chapter 5 Radial VSync Shockwave Halo */}
       <mesh ref={vsyncRingRef} rotation={[Math.PI / 2, 0, 0]} visible={false}>
         <ringGeometry args={[1.65, 1.82, 64]} />
         <meshBasicMaterial
