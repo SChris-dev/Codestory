@@ -40,7 +40,10 @@ export function LaserTraceLines() {
   }, [lineObj]);
 
   useFrame((state) => {
+    const line = lineRef.current;
     const ring = ringRef.current;
+    if (!line) return;
+
     const kind = cursorLinkTarget.kind;
     const active =
       kind === 'vertex' ||
@@ -48,7 +51,7 @@ export function LaserTraceLines() {
       kind === 'triangle' ||
       kind === 'shader-term';
 
-    lineObj.visible = active;
+    line.visible = active;
     if (ring) ring.visible = active;
     if (!active) return;
 
@@ -61,6 +64,7 @@ export function LaserTraceLines() {
     const hx = liveMatricesRef.heroWorldPos[0];
     const hy = liveMatricesRef.heroWorldPos[1];
     const hz = liveMatricesRef.heroWorldPos[2];
+    const lineMat = line.material as THREE.LineBasicMaterial;
 
     if (kind === 'vertex' && cursorLinkTarget.index >= 0 && cursorLinkTarget.index < 12) {
       const i3 = cursorLinkTarget.index * 3;
@@ -69,7 +73,7 @@ export function LaserTraceLines() {
         liveMatricesRef.deformedVertices[i3 + 1],
         liveMatricesRef.deformedVertices[i3 + 2],
       );
-      (lineObj.material as THREE.LineBasicMaterial).color.set('#ff9e00');
+      lineMat.color.set('#ff9e00');
     } else if (kind === 'matrix-axis') {
       scratchMat.fromArray(liveMatricesRef.modelElements);
       const axisIdx = cursorLinkTarget.index;
@@ -79,38 +83,36 @@ export function LaserTraceLines() {
         axisIdx === 2 ? 2.1 : 0,
       );
       scratchEnd.applyMatrix4(scratchMat);
-      (lineObj.material as THREE.LineBasicMaterial).color.set(
-        axisIdx === 0 ? '#00f0ff' : axisIdx === 1 ? '#ff9e00' : '#ff3366',
-      );
-    } else if (kind === 'triangle' && cursorLinkTarget.index >= 0 && cursorLinkTarget.index < ico.faces.length) {
+      lineMat.color.set(axisIdx === 0 ? '#00f0ff' : axisIdx === 1 ? '#ff9e00' : '#ff3366');
+    } else if (
+      kind === 'triangle' &&
+      cursorLinkTarget.index >= 0 &&
+      cursorLinkTarget.index < ico.faces.length
+    ) {
       const face = ico.faces[cursorLinkTarget.index];
       scratchMat.fromArray(liveMatricesRef.modelElements);
       scratchEnd.set(face.center[0], face.center[1], face.center[2]).applyMatrix4(scratchMat);
-      (lineObj.material as THREE.LineBasicMaterial).color.set('#ff3366');
+      lineMat.color.set('#ff3366');
     } else {
       scratchEnd.set(hx, hy, hz);
-      (lineObj.material as THREE.LineBasicMaterial).color.set(
-        cursorLinkTarget.index === 2 ? '#ff9e00' : '#00f0ff',
-      );
+      lineMat.color.set(cursorLinkTarget.index === 2 ? '#ff9e00' : '#00f0ff');
     }
 
-    // Elevated quadratic Bezier midpoint arching cleanly in 3D space
     scratchMid
       .addVectors(scratchStart, scratchEnd)
       .multiplyScalar(0.5)
       .add(scratchPt.set(0, 0.55, 0.75));
 
-    const posAttr = lineObj.geometry.attributes.position as THREE.BufferAttribute;
+    const posAttr = line.geometry.attributes.position as THREE.BufferAttribute;
     const arr = posAttr.array as Float32Array;
     for (let i = 0; i <= SEGMENTS; i += 1) {
       const t = i / SEGMENTS;
       const inv = 1 - t;
-      const x = inv * inv * scratchStart.x + 2 * inv * t * scratchMid.x + t * t * scratchEnd.x;
-      const y = inv * inv * scratchStart.y + 2 * inv * t * scratchMid.y + t * t * scratchEnd.y;
-      const z = inv * inv * scratchStart.z + 2 * inv * t * scratchMid.z + t * t * scratchEnd.z;
-      arr[i * 3] = x;
-      arr[i * 3 + 1] = y;
-      arr[i * 3 + 2] = z;
+      arr[i * 3] = inv * inv * scratchStart.x + 2 * inv * t * scratchMid.x + t * t * scratchEnd.x;
+      arr[i * 3 + 1] =
+        inv * inv * scratchStart.y + 2 * inv * t * scratchMid.y + t * t * scratchEnd.y;
+      arr[i * 3 + 2] =
+        inv * inv * scratchStart.z + 2 * inv * t * scratchMid.z + t * t * scratchEnd.z;
     }
     posAttr.needsUpdate = true;
 

@@ -43,43 +43,38 @@ const GRID_FRAG = /* glsl */ `
 const MOTE_COUNT = 160;
 const scratchObj = new THREE.Object3D();
 
-interface MoteSeed {
+interface MoteStaticSeed {
   x: number;
   y: number;
-  z: number;
   len: number;
   speed: number;
 }
 
 export function VoidGridEnvironment() {
-  const [actIdx, setActIdx] = useState<0 | 1 | 2 | 3 | 4>(sceneState.actIndex);
+  const [actIdx, setActIdx] = useState<0 | 1 | 2 | 3 | 4>(() => sceneState.actIndex);
   const motesRef = useRef<THREE.InstancedMesh>(null);
   const watermarkRef = useRef<THREE.Group>(null);
+  const floorMeshRef = useRef<THREE.Mesh>(null);
 
   useEffect(() => {
     return subscribeActChange((next) => setActIdx(next));
   }, []);
-
-  const gridUniforms = useMemo(
-    () => ({
-      uCyan: { value: new THREE.Color('#00f0ff') },
-      uAmber: { value: new THREE.Color('#ff9e00') },
-      uProgress: { value: 0 },
-    }),
-    [],
-  );
 
   const gridMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: GRID_VERT,
         fragmentShader: GRID_FRAG,
-        uniforms: gridUniforms,
+        uniforms: {
+          uCyan: { value: new THREE.Color('#00f0ff') },
+          uAmber: { value: new THREE.Color('#ff9e00') },
+          uProgress: { value: 0 },
+        },
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
-    [gridUniforms],
+    [],
   );
 
   useEffect(() => {
@@ -88,23 +83,29 @@ export function VoidGridEnvironment() {
     };
   }, [gridMaterial]);
 
-  const seeds = useMemo<MoteSeed[]>(() => {
-    const arr: MoteSeed[] = [];
+  const seeds = useMemo<readonly MoteStaticSeed[]>(() => {
+    const arr: MoteStaticSeed[] = [];
     for (let i = 0; i < MOTE_COUNT; i += 1) {
-      // Deterministic golden-ratio spiral scatter (no Math.random SSR/render jitter)
       const angle = i * 2.399963229728653;
       const radius = 3.2 + (i % 19) * 0.68;
       const x = Math.cos(angle) * radius;
       const y = (((i * 37) % 100) / 100 - 0.5) * 6.8;
-      const z = (((i * 53) % 100) / 100 - 0.5) * 26;
       const len = 0.14 + (i % 5) * 0.08;
       const speed = 0.8 + (i % 7) * 0.22;
-      arr.push({ x, y, z, len, speed });
+      arr.push({ x, y, len, speed });
     }
     return arr;
   }, []);
 
-  // Pre-seed colors once (alternating cyan and amber data bus pulses)
+  const moteZRef = useRef<Float32Array | null>(null);
+  useEffect(() => {
+    const zArr = new Float32Array(MOTE_COUNT);
+    for (let i = 0; i < MOTE_COUNT; i += 1) {
+      zArr[i] = (((i * 53) % 100) / 100 - 0.5) * 26;
+    }
+    moteZRef.current = zArr;
+  }, []);
+
   useEffect(() => {
     const mesh = motesRef.current;
     if (!mesh) return;
@@ -117,22 +118,26 @@ export function VoidGridEnvironment() {
   }, []);
 
   useFrame((_state, delta) => {
-    gridUniforms.uProgress.value = sceneState.progress;
+    const floorMat = floorMeshRef.current?.material as THREE.ShaderMaterial | undefined;
+    if (floorMat?.uniforms?.uProgress) {
+      floorMat.uniforms.uProgress.value = sceneState.progress;
+    }
 
     const mesh = motesRef.current;
-    if (mesh) {
+    const zArr = moteZRef.current;
+    if (mesh && zArr) {
       const vel = sceneState.scrollVelocity;
       const stretch = 1 + Math.abs(vel) * 9.5;
       const zStep = vel * delta * 24;
 
       for (let i = 0; i < MOTE_COUNT; i += 1) {
         const s = seeds[i];
-        // Motion is strictly driven by scroll progress + active scroll velocity (zero idle drift)
-        s.z += zStep * s.speed;
-        if (s.z > 13) s.z -= 26;
-        if (s.z < -13) s.z += 26;
+        let zVal = zArr[i] + zStep * s.speed;
+        if (zVal > 13) zVal -= 26;
+        if (zVal < -13) zVal += 26;
+        zArr[i] = zVal;
 
-        const zPos = s.z + (sceneState.progress - 0.5) * -10 * s.speed;
+        const zPos = zVal + (sceneState.progress - 0.5) * -10 * s.speed;
         const wrappedZ = ((((zPos + 13) % 26) + 26) % 26) - 13;
 
         scratchObj.position.set(s.x, s.y, wrappedZ);
@@ -154,21 +159,23 @@ export function VoidGridEnvironment() {
 
   return (
     <group>
-      {/* 3D Perspective Floor & Ceiling Coordinate Grids */}
-      <mesh position={[0, -3.55, 0]} rotation={[-Math.PI / 2, 0, 0]} material={gridMaterial}>
+      <mesh
+        ref={floorMeshRef}
+        position={[0, -3.55, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={gridMaterial}
+      >
         <planeGeometry args={[52, 52]} />
       </mesh>
       <mesh position={[0, 3.55, 0]} rotation={[Math.PI / 2, 0, 0]} material={gridMaterial}>
         <planeGeometry args={[52, 52]} />
       </mesh>
 
-      {/* Scroll-Velocity Driven 3D Data-Bus Particles */}
       <instancedMesh ref={motesRef} args={[undefined, undefined, MOTE_COUNT]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial toneMapped={false} transparent opacity={0.52} />
       </instancedMesh>
 
-      {/* Deep Z-Parallax 3D Act Watermark */}
       <group ref={watermarkRef} position={[0.65, 0.45, -7.8]}>
         <Suspense fallback={null}>
           <Text

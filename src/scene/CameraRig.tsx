@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   liveMatricesRef,
@@ -10,10 +10,9 @@ import {
 const scratchLookAt = new THREE.Vector3();
 
 export function CameraRig() {
-  const { camera } = useThree();
-
-  useFrame((_state, rawDelta) => {
+  useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+    const camObj = state.camera;
 
     // Frame-rate independent damping for scroll velocity & pointer parallax
     const velDecay = 1 - Math.exp(-10 * dt);
@@ -54,28 +53,28 @@ export function CameraRig() {
     const camY = cam.lookAtY + Math.sin(pitch) * dist;
     const camZ = cam.lookAtZ + Math.cos(yaw) * cosPitch * dist;
 
-    camera.position.set(camX, camY, camZ);
+    camObj.position.set(camX, camY, camZ);
     scratchLookAt.set(
       cam.lookAtX + pointerState.dampedX * 0.14,
       cam.lookAtY + pointerState.dampedY * 0.1,
       cam.lookAtZ,
     );
-    camera.lookAt(scratchLookAt);
-    camera.rotation.z += cam.roll;
+    camObj.lookAt(scratchLookAt);
+    camObj.rotation.z += cam.roll;
 
-    if (camera instanceof THREE.PerspectiveCamera) {
+    if (camObj instanceof THREE.PerspectiveCamera) {
       const targetFov = uiSettings.reducedMotion
         ? cam.fov
         : cam.fov + Math.abs(sceneState.scrollVelocity) * 5.2;
-      if (Math.abs(camera.fov - targetFov) > 0.01) {
-        camera.fov = targetFov;
-        camera.updateProjectionMatrix();
+      if (Math.abs(camObj.fov - targetFov) > 0.01) {
+        camObj.fov = targetFov;
+        camObj.updateProjectionMatrix();
       }
     }
 
-    camera.updateMatrixWorld();
-    liveMatricesRef.viewElements.set(camera.matrixWorldInverse.elements);
-    liveMatricesRef.projElements.set(camera.projectionMatrix.elements);
+    camObj.updateMatrixWorld();
+    liveMatricesRef.viewElements.set(camObj.matrixWorldInverse.elements);
+    liveMatricesRef.projElements.set(camObj.projectionMatrix.elements);
   });
 
   return null;

@@ -163,41 +163,36 @@ export function HeroIcosahedron() {
     return g;
   }, [ico]);
 
-  const heroUniforms = useMemo(
-    () => ({
-      uCorridorSpreadZ: { value: 0 },
-      uVertexCollapse: { value: 0 },
-      uHoveredVertex: { value: -1 },
-      uScrollVelocity: { value: 0 },
-      uLightDir: { value: new THREE.Vector3(-1, 0.5, 0.5) },
-      uShadeMix: { value: 0 },
-      uWireAlpha: { value: 0 },
-      uSolidAlpha: { value: 0 },
-      uScanPos: { value: -2.2 },
-      uScanActive: { value: 0 },
-      uVsyncWipe: { value: 0 },
-      uRimPower: { value: 2.6 },
-      uWireOverlay: { value: 0.35 },
-      uHighlightTerm: { value: 0 },
-      uHoveredFace: { value: -1 },
-      uCyan: { value: new THREE.Color('#00f0ff') },
-      uAmber: { value: new THREE.Color('#ff9e00') },
-      uMagenta: { value: new THREE.Color('#ff3366') },
-      uVoid: { value: new THREE.Color('#05060a') },
-    }),
-    [],
-  );
-
   const heroMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: icosahedronVert,
         fragmentShader: surfaceFrag,
-        uniforms: heroUniforms,
+        uniforms: {
+          uCorridorSpreadZ: { value: 0 },
+          uVertexCollapse: { value: 0 },
+          uHoveredVertex: { value: -1 },
+          uScrollVelocity: { value: 0 },
+          uLightDir: { value: new THREE.Vector3(-1, 0.5, 0.5) },
+          uShadeMix: { value: 0 },
+          uWireAlpha: { value: 0 },
+          uSolidAlpha: { value: 0 },
+          uScanPos: { value: -2.2 },
+          uScanActive: { value: 0 },
+          uVsyncWipe: { value: 0 },
+          uRimPower: { value: 2.6 },
+          uWireOverlay: { value: 0.35 },
+          uHighlightTerm: { value: 0 },
+          uHoveredFace: { value: -1 },
+          uCyan: { value: new THREE.Color('#00f0ff') },
+          uAmber: { value: new THREE.Color('#ff9e00') },
+          uMagenta: { value: new THREE.Color('#ff3366') },
+          uVoid: { value: new THREE.Color('#05060a') },
+        },
         transparent: true,
         side: THREE.DoubleSide,
       }),
-    [heroUniforms],
+    [],
   );
 
   // Sample ~560 deterministic 3D voxel fragment blocks across all 20 triangular faces
@@ -260,31 +255,26 @@ export function HeroIcosahedron() {
     return g;
   }, [voxelSamples]);
 
-  const voxelUniforms = useMemo(
-    () => ({
-      uAsciiAtlas: { value: asciiAtlas },
-      uGlyphCount: { value: ASCII_RAMP.length },
-      uLightDir: { value: new THREE.Vector3(-1, 0.5, 0.5) },
-      uShadeMix: { value: 0 },
-      uRimPower: { value: 2.6 },
-      uHighlightTerm: { value: 0 },
-      uCyan: { value: new THREE.Color('#00f0ff') },
-      uAmber: { value: new THREE.Color('#ff9e00') },
-      uMagenta: { value: new THREE.Color('#ff3366') },
-      uVoid: { value: new THREE.Color('#05060a') },
-    }),
-    [asciiAtlas],
-  );
-
   const voxelMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: VOXEL_VERT,
         fragmentShader: VOXEL_FRAG,
-        uniforms: voxelUniforms,
+        uniforms: {
+          uAsciiAtlas: { value: asciiAtlas },
+          uGlyphCount: { value: ASCII_RAMP.length },
+          uLightDir: { value: new THREE.Vector3(-1, 0.5, 0.5) },
+          uShadeMix: { value: 0 },
+          uRimPower: { value: 2.6 },
+          uHighlightTerm: { value: 0 },
+          uCyan: { value: new THREE.Color('#00f0ff') },
+          uAmber: { value: new THREE.Color('#ff9e00') },
+          uMagenta: { value: new THREE.Color('#ff3366') },
+          uVoid: { value: new THREE.Color('#05060a') },
+        },
         transparent: true,
       }),
-    [voxelUniforms],
+    [asciiAtlas],
   );
 
   // Clean GPU resource disposal on unmount
@@ -312,7 +302,11 @@ export function HeroIcosahedron() {
     const dt = Math.min(rawDelta, 0.05);
     const grp = groupRef.current;
     const mesh = meshRef.current;
+    const vox = voxelMeshRef.current;
     if (!grp || !mesh) return;
+
+    const hUniforms = (mesh.material as THREE.ShaderMaterial).uniforms;
+    const vUniforms = vox ? (vox.material as THREE.ShaderMaterial).uniforms : null;
 
     const p = sceneState.progress;
     const pipe = sceneState.pipeline;
@@ -359,10 +353,12 @@ export function HeroIcosahedron() {
           ? cWireB
           : cAmber;
 
-    heroUniforms.uCyan.value.copy(primaryCol);
-    heroUniforms.uAmber.value.copy(secondaryCol);
-    voxelUniforms.uCyan.value.copy(primaryCol);
-    voxelUniforms.uAmber.value.copy(secondaryCol);
+    (hUniforms.uCyan.value as THREE.Color).copy(primaryCol);
+    (hUniforms.uAmber.value as THREE.Color).copy(secondaryCol);
+    if (vUniforms) {
+      (vUniforms.uCyan.value as THREE.Color).copy(primaryCol);
+      (vUniforms.uAmber.value as THREE.Color).copy(secondaryCol);
+    }
 
     // Sweeping light vector (Act IV -> V)
     const az = pipe.lightAzimuth + interactiveUniforms.lightAngleOffset;
@@ -370,32 +366,38 @@ export function HeroIcosahedron() {
     const lx = Math.sin(az) * Math.cos(el);
     const ly = Math.sin(el);
     const lz = Math.cos(az) * Math.cos(el);
-    heroUniforms.uLightDir.value.set(lx, ly, lz).normalize();
-    voxelUniforms.uLightDir.value.copy(heroUniforms.uLightDir.value);
+    (hUniforms.uLightDir.value as THREE.Vector3).set(lx, ly, lz).normalize();
+    if (vUniforms) {
+      (vUniforms.uLightDir.value as THREE.Vector3).copy(hUniforms.uLightDir.value as THREE.Vector3);
+    }
 
     // Morph & pipeline shader uniforms
-    heroUniforms.uCorridorSpreadZ.value = pipe.corridorSpreadZ;
-    heroUniforms.uVertexCollapse.value = pipe.vertexCollapse;
-    heroUniforms.uScrollVelocity.value = sceneState.scrollVelocity;
-    heroUniforms.uHoveredVertex.value =
+    hUniforms.uCorridorSpreadZ.value = pipe.corridorSpreadZ;
+    hUniforms.uVertexCollapse.value = pipe.vertexCollapse;
+    hUniforms.uScrollVelocity.value = sceneState.scrollVelocity;
+    hUniforms.uHoveredVertex.value =
       cursorLinkTarget.kind === 'vertex' ? cursorLinkTarget.index : -1;
-    heroUniforms.uHoveredFace.value =
+    hUniforms.uHoveredFace.value =
       cursorLinkTarget.kind === 'triangle' ? cursorLinkTarget.index : -1;
-    heroUniforms.uHighlightTerm.value =
+    hUniforms.uHighlightTerm.value =
       cursorLinkTarget.kind === 'shader-term' ? cursorLinkTarget.index : 0;
-    voxelUniforms.uHighlightTerm.value = heroUniforms.uHighlightTerm.value;
+    if (vUniforms) {
+      vUniforms.uHighlightTerm.value = hUniforms.uHighlightTerm.value;
+    }
 
-    heroUniforms.uShadeMix.value = pipe.shadeMix;
-    voxelUniforms.uShadeMix.value = pipe.shadeMix;
-    heroUniforms.uRimPower.value = interactiveUniforms.rimPower;
-    voxelUniforms.uRimPower.value = interactiveUniforms.rimPower;
-    heroUniforms.uWireOverlay.value =
+    hUniforms.uShadeMix.value = pipe.shadeMix;
+    hUniforms.uRimPower.value = interactiveUniforms.rimPower;
+    if (vUniforms) {
+      vUniforms.uShadeMix.value = pipe.shadeMix;
+      vUniforms.uRimPower.value = interactiveUniforms.rimPower;
+    }
+    hUniforms.uWireOverlay.value =
       interactiveUniforms.paletteMode === 'wire' ? 1.0 : interactiveUniforms.wireOverlay;
 
     const scanWorldX = pipe.rasterScanPos * 2.15;
-    heroUniforms.uScanPos.value = scanWorldX;
-    heroUniforms.uScanActive.value = p >= 0.44 && p <= 0.71 ? 1.0 : 0.0;
-    heroUniforms.uVsyncWipe.value = pipe.vsyncWipe;
+    hUniforms.uScanPos.value = scanWorldX;
+    hUniforms.uScanActive.value = p >= 0.44 && p <= 0.71 ? 1.0 : 0.0;
+    hUniforms.uVsyncWipe.value = pipe.vsyncWipe;
 
     // Opacity / stage blend across Acts I -> V
     const wireAlpha =
@@ -415,8 +417,8 @@ export function HeroIcosahedron() {
             ? 0.25 + pipe.shadeMix * 0.5
             : Math.min(1.0, 0.75 + pipe.vsyncWipe * 0.25);
 
-    heroUniforms.uWireAlpha.value = wireAlpha;
-    heroUniforms.uSolidAlpha.value =
+    hUniforms.uWireAlpha.value = wireAlpha;
+    hUniforms.uSolidAlpha.value =
       interactiveUniforms.paletteMode === 'wire' && p > 0.9 ? 0.22 : solidAlpha;
 
     // Update 12 indexed vertex nodes + export their exact deformed world coords for LaserTraceLines
@@ -478,7 +480,6 @@ export function HeroIcosahedron() {
     }
 
     // Update Act III–V True-3D Voxel + ASCII Fragment Lattice
-    const vox = voxelMeshRef.current;
     if (vox) {
       const activeVoxelWindow = p >= 0.44 && p < 0.992;
       vox.visible = activeVoxelWindow;
