@@ -1,0 +1,415 @@
+.paneShell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border: 1px solid var(--border-dim);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(0, 240, 255, 0.08),
+    inset 0 0 20px rgba(0, 240, 255, 0.04);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  user-select: none;
+  transition:
+    border-color 180ms var(--ease-cyber),
+    box-shadow 180ms var(--ease-cyber);
+}
+
+.paneShell:hover {
+  border-color: var(--border-hot);
+  box-shadow:
+    0 28px 56px rgba(0, 0, 0, 0.74),
+    0 0 34px rgba(0, 240, 255, 0.18),
+    inset 0 0 24px rgba(0, 240, 255, 0.08);
+}
+
+.cornerTick {
+  position: absolute;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--cyan);
+  pointer-events: none;
+  text-shadow: 0 0 8px var(--cyan-glow);
+}
+
+.tl {
+  top: -7px;
+  left: -5px;
+}
+
+.tr {
+  top: -7px;
+  right: -5px;
+}
+
+.bl {
+  bottom: -7px;
+  left: -5px;
+}
+
+.br {
+  bottom: -7px;
+  right: -5px;
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  background: rgba(5, 8, 15, 0.92);
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.titleLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bufIdx {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.fileName {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flags {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.paneBody {
+  padding: 8px 10px;
+}
+
+/* Interactive buffer rows inside 3D spatial panes */
+.codeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 6px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.48;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 140ms var(--ease-cyber);
+}
+
+.codeRow:hover,
+.codeRow:focus-visible {
+  background: rgba(0, 240, 255, 0.13);
+  border-color: rgba(0, 240, 255, 0.45);
+  transform: translateX(4px);
+}
+
+.codeRowActive {
+  background: rgba(0, 240, 255, 0.14);
+  border-left: 2px solid var(--cyan);
+}
+
+.lineNum {
+  min-width: 22px;
+  text-align: right;
+  color: var(--gutter);
+  font-size: 0.62rem;
+}
+
+.execArrow {
+  width: 10px;
+  color: var(--cyan);
+  font-size: 0.62rem;
+}
+
+.hexAddr {
+  color: var(--muted);
+  font-size: 0.64rem;
+}
+
+.hexWord {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.floatCoord {
+  color: var(--cyan);
+  font-size: 0.63rem;
+}
+
+/* 4x4 Matrix Grid */
+.matrixGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.matrixRow {
+  display: grid;
+  grid-template-columns: 28px repeat(4, 1fr);
+  gap: 6px;
+  align-items: center;
+  padding: 3px 6px;
+  font-size: 0.68rem;
+  background: rgba(7, 10, 18, 0.68);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 120ms ease;
+}
+
+.matrixRow:hover,
+.matrixRow:focus-visible {
+  background: rgba(255, 158, 0, 0.14);
+  border-color: var(--amber);
+  transform: translateX(3px);
+}
+
+.axisTag {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.matCell {
+  text-align: right;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Treesitter GLSL classes */
+.synKeyword {
+  color: var(--syn-keyword);
+}
+.synType {
+  color: var(--syn-type);
+}
+.synNumber {
+  color: var(--syn-number);
+}
+.synFn {
+  color: var(--syn-fn);
+}
+.synUniform {
+  color: var(--syn-uniform);
+}
+.synComment {
+  color: var(--syn-comment);
+  font-style: italic;
+}
+
+/* Raster Watch Cells */
+.rasterStats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.statBox {
+  padding: 5px 8px;
+  background: rgba(5, 8, 15, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.statLabel {
+  display: block;
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+.statVal {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.triGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.triCell {
+  padding: 4px 2px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--muted);
+  background: rgba(8, 12, 22, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 120ms ease;
+}
+
+.triCellCovered {
+  color: var(--ink);
+  border-color: rgba(0, 240, 255, 0.4);
+  background: rgba(0, 240, 255, 0.12);
+}
+
+.triCell:hover,
+.triCell:focus-visible {
+  color: var(--void);
+  background: var(--magenta);
+  border-color: var(--magenta);
+  transform: scale(1.08);
+}
+
+.asciiBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  font-size: 0.66rem;
+  background: rgba(5, 8, 15, 0.85);
+  border: 1px solid var(--border-dim);
+  color: var(--amber);
+  letter-spacing: 0.22em;
+}
+
+/* Narrative Headline & Act V Command Controls */
+.narrativeHeadlineWrap {
+  margin-bottom: 6px;
+}
+
+.actOverline {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.headline {
+  margin: 2px 0 0;
+  font-size: clamp(1.35rem, 2.2vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+}
+
+.narrativeCopy {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.62;
+  max-width: 46ch;
+  color: #dbe4f3;
+}
+
+.deckControls {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.deckRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.deckLabel {
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.chipGroup {
+  display: flex;
+  gap: 4px;
+}
+
+.chipBtn {
+  padding: 3px 7px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(8, 12, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: all 140ms var(--ease-cyber);
+}
+
+.chipBtn:hover,
+.chipBtn:focus-visible {
+  color: var(--ink);
+  border-color: var(--cyan);
+}
+
+.chipBtnActive {
+  color: var(--void);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.rangeInput {
+  width: 128px;
+  accent-color: var(--amber);
+  cursor: ew-resize;
+}
+
+.shaderTabs {
+  display: flex;
+  gap: 4px;
+}
+
+.shaderTabBtn {
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+}
+
+.shaderTabActive {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.12);
+}
+
+.shaderScrollBox {
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+}

@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SpatialIdeManager } from '../ide/SpatialIdeManager';
 import { CameraRig } from './CameraRig';
 import { DirectionalLightRig } from './DirectionalLightRig';
 import { HeroIcosahedron } from './HeroIcosahedron';
@@ -8,11 +9,7 @@ import styles from './StageCanvas.module.css';
 import { VboMemoryCorridor } from './VboMemoryCorridor';
 import { VoidGridEnvironment } from './VoidGridEnvironment';
 
-interface StageCanvasProps {
-  renderSpatialOverlay?: (portalRef: RefObject<HTMLDivElement | null>) => ReactNode;
-}
-
-export function StageCanvas({ renderSpatialOverlay }: StageCanvasProps) {
+export function StageCanvas() {
   const htmlPortalRef = useRef<HTMLDivElement | null>(null);
   const [tabHidden, setTabHidden] = useState(
     () => typeof document !== 'undefined' && document.hidden,
@@ -44,7 +41,7 @@ export function StageCanvas({ renderSpatialOverlay }: StageCanvasProps) {
         <VboMemoryCorridor />
         <HeroIcosahedron />
         <DirectionalLightRig />
-        {renderSpatialOverlay ? renderSpatialOverlay(htmlPortalRef) : null}
+        <SpatialIdeManager portalRef={htmlPortalRef} />
         <PostFxRig />
       </Canvas>
 
