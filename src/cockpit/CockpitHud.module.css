@@ -1,0 +1,64 @@
+/* Outer fixed perspective stage — NO filter, opacity < 1, or overflow on preserve-3d parent */
+.cockpitStage {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
+}
+
+.cockpitPlane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.topSlot {
+  transform: translateZ(18px);
+}
+
+.middleSlot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 12px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.minimapSlot {
+  transform: translateZ(26px) rotateY(-8deg);
+}
+
+.bottomSlot {
+  transform: translateZ(18px);
+}
+
+.scrollHint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--hud-bottom-h) + 18px);
+  transform: translateX(-50%) translateZ(24px);
+  padding: 5px 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: var(--surface-0);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-dim);
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-cyber);
+}
+
+.scrollHintHidden {
+  opacity: 0;
+}

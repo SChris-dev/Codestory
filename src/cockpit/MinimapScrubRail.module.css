@@ -1,0 +1,79 @@
+.railWrap {
+  position: relative;
+  width: var(--minimap-w);
+  height: min(64vh, 520px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 6px;
+  background: var(--surface-0);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-dim);
+  box-shadow:
+    -12px 14px 32px rgba(0, 0, 0, 0.55),
+    inset 0 0 18px rgba(0, 240, 255, 0.04);
+  user-select: none;
+  touch-action: none;
+  cursor: ns-resize;
+  transition: border-color 180ms var(--ease-cyber);
+}
+
+.railWrap:hover {
+  border-color: var(--border-hot);
+}
+
+.railHeader {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.trackBody {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 2px;
+}
+
+.codeLine {
+  height: 2px;
+  border-radius: 1px;
+  opacity: 0.52;
+  transition: opacity 150ms ease;
+}
+
+.railWrap:hover .codeLine {
+  opacity: 0.85;
+}
+
+.lens {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 0;
+  height: 18%;
+  border: 1px solid var(--cyan);
+  background: rgba(0, 240, 255, 0.16);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.34);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.percentReadout {
+  margin-top: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--cyan);
+}
+
+@media (max-width: 1023px) {
+  .railWrap {
+    display: none;
+  }
+}

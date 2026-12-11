@@ -1,0 +1,89 @@
+.cursorLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.reticle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border: 1px solid rgba(0, 240, 255, 0.72);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+  transition:
+    width 180ms var(--ease-cyber),
+    height 180ms var(--ease-cyber),
+    margin 180ms var(--ease-cyber),
+    border-color 180ms var(--ease-cyber),
+    box-shadow 180ms var(--ease-cyber);
+  will-change: transform;
+}
+
+.reticle::before,
+.reticle::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-color: var(--amber);
+  border-style: solid;
+}
+
+.reticle::before {
+  top: -2px;
+  left: -2px;
+  border-width: 2px 0 0 2px;
+}
+
+.reticle::after {
+  bottom: -2px;
+  right: -2px;
+  border-width: 0 2px 2px 0;
+}
+
+.reticleSnapped {
+  border-color: var(--amber);
+  box-shadow: 0 0 18px rgba(255, 158, 0, 0.32);
+}
+
+.core {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 11px;
+  margin-left: -3px;
+  margin-top: -5.5px;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  will-change: transform;
+}
+
+.tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  padding: 2px 6px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--void);
+  background: var(--cyan);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+  transition: opacity 140ms var(--ease-cyber);
+  will-change: transform, opacity;
+}
+
+.tagVisible {
+  opacity: 1;
+}
