@@ -1,0 +1,44 @@
+.punchStage {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  perspective: 920px;
+  overflow: hidden;
+}
+
+.punchWordWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity, filter;
+}
+
+.punchKicker {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  text-shadow: 0 0 18px var(--cyan-glow);
+}
+
+.punchTitle {
+  font-family: var(--font-watermark);
+  font-size: clamp(2.3rem, 7.2vw, 6.4rem);
+  font-weight: 700;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--amber);
+  text-shadow:
+    0 0 28px var(--amber-glow),
+    0 0 72px rgba(255, 158, 0, 0.32);
+  white-space: nowrap;
+}

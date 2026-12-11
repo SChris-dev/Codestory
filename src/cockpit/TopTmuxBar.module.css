@@ -3,20 +3,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   height: var(--hud-top-h);
-  padding: 0 14px;
+  padding: 0 12px;
   pointer-events: auto;
-  background: var(--surface-0);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-dim);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  background: rgba(4, 6, 11, 0.72);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .leftCluster {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -24,28 +23,27 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  font-size: 0.72rem;
+  padding: 2px 8px;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   color: var(--cyan);
-  border: 1px solid var(--border-dim);
-  background: rgba(0, 240, 255, 0.06);
+  border-right: 1px solid var(--hairline);
   white-space: nowrap;
 }
 
 .sessionDot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--emerald);
-  box-shadow: 0 0 8px var(--emerald);
+  background: var(--phosphor);
+  box-shadow: 0 0 8px var(--phosphor-glow);
 }
 
 .tabList {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -58,45 +56,42 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  padding: 4px 9px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--muted);
   background: radial-gradient(
-      90px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(0, 240, 255, 0.2),
+      80px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(0, 240, 255, 0.18),
       transparent 70%
     ),
-    rgba(12, 16, 28, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+    transparent;
+  border: 1px solid transparent;
   cursor: pointer;
   overflow: hidden;
   transition:
-    color 160ms var(--ease-cyber),
-    border-color 160ms var(--ease-cyber),
-    box-shadow 160ms var(--ease-cyber);
+    color 140ms var(--ease-cyber),
+    border-color 140ms var(--ease-cyber);
   white-space: nowrap;
 }
 
 .tmuxTab:hover,
 .tmuxTab:focus-visible {
   color: var(--ink);
-  border-color: var(--border-hot);
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.22);
+  border-color: var(--border-dim);
 }
 
 .tmuxTabActive {
   color: var(--ink);
-  border-color: var(--cyan);
+  border-color: rgba(0, 240, 255, 0.42);
   background: radial-gradient(
-      110px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(0, 240, 255, 0.28),
+      95px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(0, 240, 255, 0.24),
       transparent 72%
     ),
-    rgba(0, 240, 255, 0.12);
+    rgba(0, 240, 255, 0.08);
 }
 
 .tabFill {
@@ -104,19 +99,18 @@
   left: 0;
   bottom: 0;
   width: 100%;
-  height: 2px;
+  height: 1.5px;
   background: var(--cyan);
   transform-origin: left center;
   transform: scaleX(0);
-  box-shadow: 0 0 8px var(--cyan);
 }
 
 .telemetryCluster {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 0.72rem;
-  letter-spacing: 0.09em;
+  gap: 12px;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -125,20 +119,19 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--border-amber);
-  background: rgba(255, 158, 0, 0.08);
+  padding: 2px 8px;
+  border-left: 1px solid var(--border-amber);
 }
 
 .clockValue {
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: var(--amber);
 }
 
 .clockNote {
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
   color: var(--muted);
 }
 
@@ -169,10 +162,7 @@
     display: none;
   }
   .tmuxTab {
-    padding: 4px 7px;
-    font-size: 0.66rem;
-  }
-  .clockBlock {
-    padding: 3px 7px;
+    padding: 3px 6px;
+    font-size: 0.62rem;
   }
 }

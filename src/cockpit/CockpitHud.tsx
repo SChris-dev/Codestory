@@ -10,9 +10,11 @@ import { BottomLualine } from './BottomLualine';
 import styles from './CockpitHud.module.css';
 import { MinimapScrubRail } from './MinimapScrubRail';
 import { TopTmuxBar } from './TopTmuxBar';
+import { WarningCascadeStack } from './WarningCascadeStack';
+import { ZPunchTitleOverlay } from './ZPunchTitleOverlay';
 
 export function CockpitHud() {
-  const [activeAct, setActiveAct] = useState<0 | 1 | 2 | 3 | 4>(sceneState.actIndex);
+  const [activeAct, setActiveAct] = useState<0 | 1 | 2 | 3 | 4>(() => sceneState.actIndex);
   const planeRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
 
@@ -56,26 +58,30 @@ export function CockpitHud() {
   }, []);
 
   return (
-    <div className={styles.cockpitStage}>
-      <div ref={planeRef} className={styles.cockpitPlane}>
-        <div className={styles.topSlot}>
-          <TopTmuxBar activeAct={activeAct} />
-        </div>
+    <>
+      <ZPunchTitleOverlay />
+      <WarningCascadeStack />
+      <div className={styles.cockpitStage}>
+        <div ref={planeRef} className={styles.cockpitPlane}>
+          <div className={styles.topSlot}>
+            <TopTmuxBar activeAct={activeAct} />
+          </div>
 
-        <div className={styles.middleSlot}>
-          <div className={styles.minimapSlot}>
-            <MinimapScrubRail />
+          <div className={styles.middleSlot}>
+            <div className={styles.minimapSlot}>
+              <MinimapScrubRail />
+            </div>
+          </div>
+
+          <div ref={hintRef} className={styles.scrollHint} aria-hidden="true">
+            ↓ SCROLL · 0.00ms → 16.67ms ↓
+          </div>
+
+          <div className={styles.bottomSlot}>
+            <BottomLualine activeAct={activeAct} />
           </div>
         </div>
-
-        <div ref={hintRef} className={styles.scrollHint} aria-hidden="true">
-          ↓ SCROLL TO ADVANCE 16.67ms CLOCK ↓
-        </div>
-
-        <div className={styles.bottomSlot}>
-          <BottomLualine activeAct={activeAct} />
-        </div>
       </div>
-    </div>
+    </>
   );
 }

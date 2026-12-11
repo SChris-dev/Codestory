@@ -3,14 +3,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   height: var(--hud-bottom-h);
-  padding: 0 14px 0 0;
+  padding: 0 12px 0 0;
   pointer-events: auto;
-  background: var(--surface-0);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border-dim);
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+  background: rgba(4, 6, 11, 0.78);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--hairline);
 }
 
 .leftGroup {
@@ -26,18 +25,18 @@
   display: inline-flex;
   align-items: center;
   height: 100%;
-  padding: 0 16px 0 14px;
-  font-size: 0.72rem;
+  padding: 0 14px 0 12px;
+  font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   color: var(--void);
   background: var(--cyan);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
   white-space: nowrap;
 }
 
 .branchBadge {
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -46,7 +45,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--ink);
   min-width: 0;
   overflow: hidden;
@@ -62,46 +61,45 @@
 .rightGroup {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .budgetTrack {
   position: relative;
-  width: 112px;
-  height: 6px;
+  width: 96px;
+  height: 4px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border-dim);
   overflow: hidden;
 }
 
 .budgetFill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, var(--amber), var(--cyan), var(--emerald));
+  background: linear-gradient(90deg, var(--amber), var(--cyan), var(--phosphor));
   transform-origin: left center;
   transform: scaleX(0);
 }
 
 .switchBtn {
   position: relative;
-  padding: 4px 9px;
+  padding: 3px 8px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted);
   background: radial-gradient(
-      80px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(0, 240, 255, 0.22),
+      70px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(0, 240, 255, 0.2),
       transparent 70%
     ),
-    rgba(12, 16, 28, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+    transparent;
+  border: 1px solid var(--hairline);
   cursor: pointer;
   white-space: nowrap;
   transition:
-    color 150ms var(--ease-cyber),
-    border-color 150ms var(--ease-cyber);
+    color 140ms var(--ease-cyber),
+    border-color 140ms var(--ease-cyber);
 }
 
 .switchBtn:hover,
@@ -112,7 +110,7 @@
 
 .switchBtnOn {
   color: var(--cyan);
-  border-color: rgba(0, 240, 255, 0.45);
+  border-color: rgba(0, 240, 255, 0.35);
 }
 
 @media (max-width: 960px) {
@@ -128,14 +126,14 @@
     gap: 6px;
   }
   .modePill {
-    padding: 0 12px 0 8px;
-    font-size: 0.64rem;
+    padding: 0 10px 0 8px;
+    font-size: 0.6rem;
   }
   .commandEcho {
     display: none;
   }
   .switchBtn {
-    padding: 4px 6px;
-    font-size: 0.62rem;
+    padding: 3px 6px;
+    font-size: 0.6rem;
   }
 }
