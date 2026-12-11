@@ -99,10 +99,10 @@ export function SpatialIdePane({
     grp.scale.setScalar(pose.scale);
 
     if (borderLineRef.current) {
-      (borderLineRef.current.material as THREE.LineBasicMaterial).opacity = pose.opacity * 0.55;
+      (borderLineRef.current.material as THREE.LineBasicMaterial).opacity = pose.opacity * 0.6;
     }
     if (backMatRef.current) {
-      backMatRef.current.opacity = pose.opacity * 0.42;
+      backMatRef.current.opacity = pose.opacity * 0.28;
     }
   });
 
@@ -117,7 +117,7 @@ export function SpatialIdePane({
           ref={backMatRef}
           color="#02040a"
           transparent
-          opacity={0.4}
+          opacity={0.28}
           depthWrite={false}
         />
       </mesh>

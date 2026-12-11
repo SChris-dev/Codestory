@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   clearCursorLink,
   sceneState,
@@ -38,6 +38,7 @@ const BUILTINS = new Set([
   'smoothstep',
   'step',
   'abs',
+  'reflect',
 ]);
 
 function renderGlslTokens(line: string): ReactNode {
@@ -112,8 +113,13 @@ interface LiveShaderSplitProps {
 
 export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
   const [activeTab, setActiveTab] = useState<'frag' | 'vert'>('frag');
+  const scrollBoxRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const arrowRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const codeClipRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const caretRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const hoveredRowRef = useRef<number>(-1);
+  const pointerInsideRef = useRef<boolean>(false);
 
   const lines = useMemo(() => {
     const raw = activeTab === 'frag' ? fragRaw : vertRaw;
@@ -127,7 +133,14 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
       .filter((entry) => entry.text.trim().length > 0 && !entry.text.trim().startsWith('#include'));
   }, [activeTab]);
 
-  // Continuously step the active GLSL execution cursor bar on scroll with zero React rerenders
+  useEffect(() => {
+    rowRefs.current.length = lines.length;
+    arrowRefs.current.length = lines.length;
+    codeClipRefs.current.length = lines.length;
+    caretRefs.current.length = lines.length;
+  }, [lines.length]);
+
+  // Continuously step active GLSL execution line with macro bokeh + live ch-accurate caret typing
   useFrame(() => {
     const pose = sceneState.panes.shaderEditor;
     if (pose.opacity <= 0.04) return;
@@ -135,17 +148,54 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
     const total = lines.length;
     if (total === 0) return;
 
-    const activeIdx = Math.min(
-      total - 1,
-      Math.max(0, Math.floor(((sceneState.pipeline.activeShaderLine - 1) / 25) * total)),
-    );
+    const exactCursor = sceneState.cinematography.caretCharProgress * Math.max(1, total - 1);
+    const activeIdx = Math.min(total - 1, Math.max(0, Math.floor(exactCursor)));
+    const lineFrac = exactCursor - activeIdx;
+    const bokeh = sceneState.cinematography.dofBokehScale;
+    const hovered = hoveredRowRef.current;
+
+    const scrollBox = scrollBoxRef.current;
+    if (scrollBox && !pointerInsideRef.current) {
+      const targetTop = Math.max(0, activeIdx * 20 - 88);
+      scrollBox.scrollTop += (targetTop - scrollBox.scrollTop) * 0.18;
+    }
 
     for (let i = 0; i < total; i += 1) {
       const isCur = i === activeIdx;
+      const isHovered = i === hovered;
       const row = rowRefs.current[i];
       const arrow = arrowRefs.current[i];
-      if (row) row.classList.toggle(styles.codeRowActive, isCur);
+      const clip = codeClipRefs.current[i];
+      const caret = caretRefs.current[i];
+
+      if (row) {
+        row.classList.toggle(styles.codeRowActive, isCur);
+        if (isCur || isHovered || bokeh < 0.15) {
+          row.style.filter = 'none';
+          row.style.opacity = '1';
+        } else {
+          const dist = Math.abs(i - activeIdx);
+          const blur = Math.min(2.4, dist * bokeh * 0.22);
+          const op = Math.max(0.32, 1 - dist * bokeh * 0.055);
+          row.style.filter = blur > 0.12 ? `blur(${blur.toFixed(2)}px)` : 'none';
+          row.style.opacity = op.toFixed(2);
+        }
+      }
+
       if (arrow) arrow.textContent = isCur ? '▶' : '';
+
+      if (clip) {
+        if (isCur && !isHovered) {
+          const chars = Math.max(8, Math.ceil((0.28 + 0.72 * lineFrac) * lines[i].text.length));
+          clip.style.maxWidth = `${chars}ch`;
+        } else {
+          clip.style.maxWidth = 'none';
+        }
+      }
+
+      if (caret) {
+        caret.textContent = isCur && !isHovered ? '|' : '';
+      }
     }
   });
 
@@ -179,7 +229,17 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
         </div>
       }
     >
-      <div className={styles.shaderScrollBox}>
+      <div
+        ref={scrollBoxRef}
+        className={styles.shaderScrollBox}
+        onPointerEnter={() => {
+          pointerInsideRef.current = true;
+        }}
+        onPointerLeave={() => {
+          pointerInsideRef.current = false;
+          hoveredRowRef.current = -1;
+        }}
+      >
         {lines.map((entry, idx) => (
           <button
             key={`${activeTab}-${entry.lineNo}`}
@@ -189,6 +249,7 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
             type="button"
             className={styles.codeRow}
             onPointerEnter={() => {
+              hoveredRowRef.current = idx;
               if (!entry.termInfo) return;
               const p = sceneState.panes.shaderEditor;
               setCursorLink('shader-term', entry.termInfo.term, entry.termInfo.tag, [
@@ -197,8 +258,12 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
                 p.z,
               ]);
             }}
-            onPointerLeave={clearCursorLink}
+            onPointerLeave={() => {
+              hoveredRowRef.current = -1;
+              clearCursorLink();
+            }}
             onFocus={() => {
+              hoveredRowRef.current = idx;
               if (!entry.termInfo) return;
               const p = sceneState.panes.shaderEditor;
               setCursorLink('shader-term', entry.termInfo.term, entry.termInfo.tag, [
@@ -207,7 +272,10 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
                 p.z,
               ]);
             }}
-            onBlur={clearCursorLink}
+            onBlur={() => {
+              hoveredRowRef.current = -1;
+              clearCursorLink();
+            }}
           >
             <span className={styles.lineNum}>{String(entry.lineNo).padStart(2, '0')}</span>
             <span
@@ -217,9 +285,21 @@ export function LiveShaderSplit({ portalRef }: LiveShaderSplitProps) {
               className={styles.execArrow}
               aria-hidden="true"
             />
-            <span style={{ whiteSpace: 'pre', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span
+              ref={(el) => {
+                codeClipRefs.current[idx] = el;
+              }}
+              className={styles.glslCodeClip}
+            >
               {renderGlslTokens(entry.text)}
             </span>
+            <span
+              ref={(el) => {
+                caretRefs.current[idx] = el;
+              }}
+              className={styles.caretCursorCyan}
+              aria-hidden="true"
+            />
           </button>
         ))}
       </div>
