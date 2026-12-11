@@ -1,0 +1,47 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local plans, internal notes & agent directories (never push)
+plans/
+docs/plans/
+DECISIONS.md
+.agents/
+.claude/
+.gemini/
+.cursor/
+.antigravity/
+
+# Environment, cache & test/QA output artifacts
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+screenshots/
+recordings/
+tmp/
+temp/
