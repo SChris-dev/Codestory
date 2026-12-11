@@ -1,0 +1,104 @@
+.overlayStage {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dialWrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+
+.dialSvg {
+  width: min(82vh, 82vw);
+  height: min(82vh, 82vw);
+  opacity: 0.72;
+}
+
+.innerArc {
+  transform-origin: 300px 300px;
+  will-change: transform;
+}
+
+.caliper {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(0, 240, 255, 0.34);
+  border-style: solid;
+  border-width: 0;
+  will-change: transform;
+}
+
+.caliperTl {
+  top: 50px;
+  left: 18px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.caliperTr {
+  top: 50px;
+  right: 18px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.caliperBl {
+  bottom: 46px;
+  left: 18px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.caliperBr {
+  bottom: 46px;
+  right: 18px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.chapterSuper {
+  position: absolute;
+  top: 56px;
+  left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.maskClip {
+  overflow: hidden;
+  padding-bottom: 2px;
+}
+
+.chapterTitle {
+  display: inline-block;
+  font-family: var(--font-watermark);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  will-change: transform, opacity;
+}
+
+.trimRule {
+  display: block;
+  width: 112px;
+  height: 1.5px;
+  transform-origin: left center;
+  opacity: 0.75;
+  will-change: transform;
+}
+
+@media (max-width: 900px) {
+  .chapterSuper,
+  .caliper {
+    display: none;
+  }
+}

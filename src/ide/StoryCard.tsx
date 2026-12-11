@@ -31,6 +31,8 @@ export function StoryCard({ portalRef }: StoryCardProps) {
 
   const headlineVisualRef = useRef<HTMLSpanElement>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const clipRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const caretRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hoveredRowRef = useRef<number>(-1);
 
   useEffect(() => {
@@ -46,7 +48,10 @@ export function StoryCard({ portalRef }: StoryCardProps) {
   const snippet = getActSnippet(actIdx);
 
   useEffect(() => {
-    rowRefs.current.length = snippet.lines.length;
+    const len = snippet.lines.length;
+    rowRefs.current.length = len;
+    clipRefs.current.length = len;
+    caretRefs.current.length = len;
     hoveredRowRef.current = -1;
   }, [actIdx, snippet.lines.length]);
 
@@ -63,7 +68,7 @@ export function StoryCard({ portalRef }: StoryCardProps) {
       el.textContent = spec.headlineAccessible;
     }
     const tween = gsap.to(el, {
-      duration: 0.36,
+      duration: 0.4,
       scrambleText: {
         text: spec.headlineAccessible,
         chars: '01ABCDEF_#>',
@@ -76,26 +81,67 @@ export function StoryCard({ portalRef }: StoryCardProps) {
     };
   }, [spec.headlineAccessible]);
 
-  // Zero-reflow, zero-blur class stepping for code lines during scroll
+  // Zero-reflow character-by-character live typewriter via GPU clip-path + translate3d caret
   useFrame(() => {
     if (sceneState.panes.storyCard.opacity <= 0.04) return;
 
-    const rows = snippet.lines.length;
+    const lines = snippet.lines;
+    const rows = lines.length;
     if (rows === 0) return;
 
-    const caret = sceneState.cinematography.caretCharProgress;
+    const caret = uiSettings.reducedMotion ? 1 : sceneState.cinematography.caretCharProgress;
     const hovered = hoveredRowRef.current;
-    const exact = Math.min(rows - 0.0001, caret * rows);
-    const active = Math.max(0, Math.min(rows - 1, Math.floor(exact)));
+    const exact = caret * rows;
     const done = caret >= 0.999;
 
     for (let i = 0; i < rows; i += 1) {
       const row = rowRefs.current[i];
-      if (!row) continue;
-      const isActive = !done && i === active;
-      const isDim = !done && i > active && hovered !== i;
-      row.classList.toggle(styles.codeRowActive, isActive);
-      row.classList.toggle(styles.codeRowDim, isDim);
+      const clip = clipRefs.current[i];
+      const caretEl = caretRefs.current[i];
+      if (!row || !clip || !caretEl) continue;
+
+      const lineLen = Math.max(1, lines[i].text.length);
+      const lineT = exact - i;
+      const isHovered = hovered === i;
+
+      if (isHovered) {
+        row.style.opacity = '1';
+        row.style.transform = 'translate3d(0, 0, 0)';
+        row.classList.remove(styles.codeRowActive);
+        clip.style.clipPath = 'none';
+        caretEl.style.opacity = '0';
+        caretEl.classList.remove(styles.typeCaretBlink);
+      } else if (lineT <= 0.001) {
+        row.style.opacity = '0';
+        row.style.transform = 'translate3d(-6px, 0, 0)';
+        row.classList.remove(styles.codeRowActive);
+        clip.style.clipPath = 'inset(0 100% 0 0)';
+        caretEl.style.opacity = '0';
+        caretEl.classList.remove(styles.typeCaretBlink);
+      } else if (lineT < 1) {
+        const chars = Math.max(1, Math.floor(lineT * lineLen));
+        const hidePct = 100 - (chars / lineLen) * 100;
+        row.style.opacity = '1';
+        row.style.transform = 'translate3d(0, 0, 0)';
+        row.classList.add(styles.codeRowActive);
+        clip.style.clipPath = `inset(0 ${hidePct.toFixed(2)}% 0 0)`;
+        caretEl.style.opacity = '1';
+        caretEl.style.transform = `translate3d(${chars}ch, 0, 0)`;
+        caretEl.classList.remove(styles.typeCaretBlink);
+      } else {
+        row.style.opacity = '1';
+        row.style.transform = 'translate3d(0, 0, 0)';
+        row.classList.remove(styles.codeRowActive);
+        clip.style.clipPath = 'none';
+        if (done && i === rows - 1) {
+          caretEl.style.opacity = '1';
+          caretEl.style.transform = `translate3d(${(lineLen + 0.35).toFixed(2)}ch, 0, 0)`;
+          caretEl.classList.add(styles.typeCaretBlink);
+        } else {
+          caretEl.style.opacity = '0';
+          caretEl.classList.remove(styles.typeCaretBlink);
+        }
+      }
     }
   });
 
@@ -108,7 +154,7 @@ export function StoryCard({ portalRef }: StoryCardProps) {
       bufIndex={spec.actNumber}
       fileName={spec.bufferFile}
       flags={spec.lang}
-      widthPx={286}
+      widthPx={312}
       accentColor={ACT_ACCENTS[actIdx]}
       aboveBezel={
         <div className={styles.narrativeHeadlineWrap}>
@@ -166,7 +212,23 @@ export function StoryCard({ portalRef }: StoryCardProps) {
             }}
           >
             <span className={styles.lineNum}>{String(i + 1).padStart(2, '0')}</span>
-            <span className={styles.codeText}>{renderCodeTokens(line.text)}</span>
+            <span className={styles.typeTrack}>
+              <span
+                ref={(el) => {
+                  clipRefs.current[i] = el;
+                }}
+                className={styles.typeClip}
+              >
+                {renderCodeTokens(line.text)}
+              </span>
+              <span
+                ref={(el) => {
+                  caretRefs.current[i] = el;
+                }}
+                className={styles.typeCaret}
+                aria-hidden="true"
+              />
+            </span>
           </button>
         ))}
       </div>

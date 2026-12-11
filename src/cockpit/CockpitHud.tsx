@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sceneState, subscribeActChange } from '../engine/sceneState';
+import { AeMotionOverlay } from './AeMotionOverlay';
 import { BottomLualine } from './BottomLualine';
 import styles from './CockpitHud.module.css';
 import { TopTmuxBar } from './TopTmuxBar';
@@ -25,20 +26,23 @@ export function CockpitHud() {
   }, []);
 
   return (
-    <div className={styles.cockpitStage}>
-      <div className={styles.cockpitPlane}>
-        <div className={styles.topSlot}>
-          <TopTmuxBar activeAct={activeAct} />
-        </div>
+    <>
+      <AeMotionOverlay activeAct={activeAct} />
+      <div className={styles.cockpitStage}>
+        <div className={styles.cockpitPlane}>
+          <div className={styles.topSlot}>
+            <TopTmuxBar activeAct={activeAct} />
+          </div>
 
-        <div ref={hintRef} className={styles.scrollHint} aria-hidden="true">
-          ↓ scroll to build the diamond ↓
-        </div>
+          <div ref={hintRef} className={styles.scrollHint} aria-hidden="true">
+            ↓ scroll to build the diamond ↓
+          </div>
 
-        <div className={styles.bottomSlot}>
-          <BottomLualine activeAct={activeAct} />
+          <div className={styles.bottomSlot}>
+            <BottomLualine activeAct={activeAct} />
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

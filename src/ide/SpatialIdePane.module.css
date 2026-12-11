@@ -2,9 +2,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: rgba(6, 9, 16, 0.86);
-  border: 1px solid color-mix(in srgb, var(--pane-accent, #00f0ff) 36%, transparent);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+  background: rgba(6, 9, 17, 0.88);
+  border: 1px solid color-mix(in srgb, var(--pane-accent, #00f0ff) 42%, transparent);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 color-mix(in srgb, var(--pane-accent, #00f0ff) 32%, transparent);
   color: var(--ink);
   font-family: var(--font-mono);
   user-select: none;
@@ -21,6 +23,7 @@
   line-height: 1;
   color: var(--pane-accent, var(--cyan));
   pointer-events: none;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--pane-accent, #00f0ff) 65%, transparent);
 }
 
 .tl {
@@ -48,10 +51,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 5px 9px;
   font-size: 0.62rem;
   letter-spacing: 0.06em;
-  background: rgba(4, 6, 12, 0.92);
+  background: rgba(4, 6, 12, 0.94);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -81,11 +84,11 @@
 }
 
 .paneBody {
-  padding: 8px 9px;
+  padding: 8px 10px;
 }
 
 .codeBlock {
-  margin-top: 7px;
+  margin-top: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--hairline);
 }
@@ -99,40 +102,67 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.64rem;
-  line-height: 1.46;
+  line-height: 1.5;
   text-align: left;
   color: var(--ink);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
-    opacity 150ms ease,
     background 120ms ease,
-    border-color 120ms ease,
-    transform 140ms var(--ease-cyber);
+    border-color 120ms ease;
 }
 
 .codeRow:hover,
 .codeRow:focus-visible {
-  opacity: 1;
-  background: rgba(0, 240, 255, 0.13);
+  background: rgba(0, 240, 255, 0.14);
   border-color: rgba(0, 240, 255, 0.45);
-  transform: translateX(3px);
 }
 
 .codeRowActive {
-  background: rgba(0, 240, 255, 0.12);
-  border-left: 2px solid var(--cyan);
+  background: color-mix(in srgb, var(--pane-accent, #00f0ff) 12%, transparent);
+  border-left: 2px solid var(--pane-accent, var(--cyan));
 }
 
-.codeRowDim {
-  opacity: 0.32;
-}
-
-.codeText {
+.typeTrack {
+  position: relative;
+  display: inline-block;
   white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.typeClip {
+  display: inline-block;
+  white-space: pre;
+  will-change: clip-path;
+}
+
+@keyframes typeCaretBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+.typeCaret {
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 0.56ch;
+  height: 1.12em;
+  background: var(--pane-accent, var(--cyan));
+  box-shadow: 0 0 8px var(--pane-accent, var(--cyan));
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.typeCaretBlink {
+  animation: typeCaretBlink 1s steps(1, end) infinite;
 }
 
 .lineNum {
@@ -140,6 +170,7 @@
   text-align: right;
   color: var(--gutter);
   font-size: 0.58rem;
+  flex-shrink: 0;
 }
 
 /* Syntax highlighting classes */
@@ -175,7 +206,7 @@
 
 .headline {
   margin: 2px 0 0;
-  font-size: 1.45rem;
+  font-size: 1.48rem;
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.04em;
@@ -246,7 +277,7 @@
 }
 
 .rangeInput {
-  width: 145px;
+  width: 158px;
   accent-color: var(--amber);
   cursor: ew-resize;
 }

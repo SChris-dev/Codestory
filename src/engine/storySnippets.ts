@@ -33,15 +33,16 @@ function buildSnippets(): readonly ActSnippet[] {
       { text: 'points = [' },
       {
         text: `  (${fmt(v0.x)}, ${fmt(v0.y)}, ${fmt(v0.z)}),`,
-        link: { kind: 'vertex', index: 0, label: '[point 0]' },
+        link: { kind: 'vertex', index: 0, label: '[socket 0]' },
       },
       {
         text: `  (${fmt(v1.x)}, ${fmt(v1.y)}, ${fmt(v1.z)}), # +10`,
-        link: { kind: 'vertex', index: 1, label: '[point 1]' },
+        link: { kind: 'vertex', index: 1, label: '[socket 1]' },
       },
+      { text: ']' },
       {
-        text: ']; for p in points: print(p)',
-        link: { kind: 'vertex', index: 'live', label: '[trace point]' },
+        text: 'for p in points: print(p)',
+        link: { kind: 'vertex', index: 'live', label: '[trace socket]' },
       },
     ],
   };
@@ -53,9 +54,10 @@ function buildSnippets(): readonly ActSnippet[] {
       { text: '  const [a, b] = edges[i];' },
       {
         text: '  drawLine(a, b);',
-        link: { kind: 'triangle', index: 'live', label: '[trace edge]' },
+        link: { kind: 'triangle', index: 'live', label: '[trace strut]' },
       },
       { text: '}' },
+      { text: 'console.log("lattice locked");' },
     ],
   };
 
@@ -65,37 +67,39 @@ function buildSnippets(): readonly ActSnippet[] {
       { text: 'for (int i = 0; i < 20; i++) {' },
       {
         text: '  lock_face(diamond, i);',
-        link: { kind: 'triangle', index: 'live', label: '[pop crystal face]' },
+        link: { kind: 'triangle', index: 'live', label: '[pop shard]' },
       },
       { text: '}' },
-      { text: 'printf("20 faces sealed\\n");' },
+      { text: 'printf("20 shards forged\\n");' },
     ],
   };
 
   const act3: ActSnippet = {
     liveLine: -1,
     lines: [
-      { text: 'for face in diamond:' },
+      { text: 'for shard in diamond:' },
       {
-        text: '  glow = dot(face.normal, light)',
+        text: '  glow = dot(shard.normal, light)',
         link: { kind: 'shader-term', index: 1, label: '[blue glow]' },
       },
       {
-        text: '  rim = edge_shine(face, eye)',
-        link: { kind: 'shader-term', index: 2, label: '[gold rim]' },
+        text: '  rim = edge_shine(shard, eye)',
+        link: { kind: 'shader-term', index: 2, label: '[gold chamfer]' },
       },
       {
         text: '  paint(blue * glow + gold * rim)',
-        link: { kind: 'shader-term', index: 3, label: '[face angles]' },
+        link: { kind: 'shader-term', index: 3, label: '[facet normals]' },
       },
+      { text: 'print("core ignited")' },
     ],
   };
 
   const act4: ActSnippet = {
     liveLine: -1,
     lines: [
-      { text: 'const frame = render(diamond);' },
-      { text: 'screen.show(frame);' },
+      { text: 'const relic = render(diamond);' },
+      { text: 'screen.show(relic);' },
+      { text: 'console.log("16.67ms // ok");' },
     ],
   };
 
