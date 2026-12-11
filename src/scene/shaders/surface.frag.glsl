@@ -36,18 +36,20 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorldPos);
   vec3 L = normalize(uLightDir);
 
-  // 3. Lambertian Cyan diffuse + grazing Amber Fresnel rim energy
+  // 3. Lambertian Cyan diffuse + grazing Amber Fresnel rim + crystalline diamond specular glint
   float diffuse = max(dot(N, L), 0.0);
   float fresnel = pow(1.0 - max(dot(N, V), 0.0), uRimPower);
+  float spec = pow(max(dot(reflect(-L, N), V), 0.0), 18.0);
 
   // 4. Anti-aliased barycentric wireframe cage
   float edge = computeWireEdge(vBarycentric, 1.65);
 
-  // 5. Compose unlit raster base vs full Fragment ALU dual-tone shading
+  // 5. Compose unlit raster base vs full Fragment ALU dual-tone crystalline diamond shading
   vec3 baseFacet = mix(uVoid * 2.2, uCyan * 0.24, 0.35 + diffuse * 0.65);
   vec3 shaded = uVoid * 1.4
     + uCyan * (diffuse * 0.92 + 0.08)
-    + uAmber * (fresnel * 1.45);
+    + uAmber * (fresnel * 1.45)
+    + mix(uCyan, vec3(1.0), 0.55) * (spec * uVsyncWipe * 0.65);
 
   // Interactive GLSL hover term isolation (triggered by hovering code lines)
   if (uHighlightTerm == 1) {

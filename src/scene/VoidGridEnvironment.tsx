@@ -40,6 +40,7 @@ const GRID_FRAG = /* glsl */ `
 `;
 
 const MOTE_COUNT = 160;
+const NODE_COUNT = 36;
 const scratchObj = new THREE.Object3D();
 
 interface MoteStaticSeed {
@@ -57,10 +58,9 @@ function paintWatermarkCanvas(canvas: HTMLCanvasElement, label: string): void {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Crisp subtle wireframe outline + faint cyber fill
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = 'rgba(0, 240, 255, 0.26)';
-  ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.24)';
+  ctx.fillStyle = 'rgba(0, 240, 255, 0.07)';
   ctx.fillText(label, canvas.width * 0.5, canvas.height * 0.52);
   ctx.strokeText(label, canvas.width * 0.5, canvas.height * 0.52);
 }
@@ -70,6 +70,9 @@ export function VoidGridEnvironment() {
   const motesRef = useRef<THREE.InstancedMesh>(null);
   const watermarkRef = useRef<THREE.Mesh>(null);
   const floorMeshRef = useRef<THREE.Mesh>(null);
+  const graphGroupRef = useRef<THREE.Group>(null);
+  const graphLinesRef = useRef<THREE.LineSegments>(null);
+  const graphNodesRef = useRef<THREE.InstancedMesh>(null);
 
   useEffect(() => {
     return subscribeActChange((next) => setActIdx(next));
@@ -98,7 +101,68 @@ export function VoidGridEnvironment() {
     };
   }, [gridMaterial]);
 
-  // Local procedural Space Mono CanvasTexture (zero external CDN requests, respects document.fonts.ready)
+  // 3D Glowing Cyan Node-Graph Constellation backdrop (ramps up cleanly for Acts IV-V behind the signature 3D diamond)
+  const { nodeCoords, graphLineSegments } = useMemo(() => {
+    const coords: [number, number, number][] = [];
+    for (let i = 0; i < NODE_COUNT; i += 1) {
+      const a = i * 2.399963229728653;
+      const r = 2.6 + (i % 7) * 0.85;
+      const x = Math.cos(a) * r + 0.6;
+      const y = Math.sin(a) * (r * 0.58);
+      const z = -4.2 - (i % 5) * 0.65;
+      coords.push([x, y, z]);
+    }
+
+    const edgePositions: number[] = [];
+    for (let i = 0; i < NODE_COUNT; i += 1) {
+      const [x1, y1, z1] = coords[i];
+      for (let j = i + 1; j < NODE_COUNT; j += 1) {
+        const [x2, y2, z2] = coords[j];
+        const dx = x1 - x2;
+        const dy = y1 - y2;
+        const dz = z1 - z2;
+        const dSq = dx * dx + dy * dy + dz * dz;
+        if (dSq < 6.4) {
+          edgePositions.push(x1, y1, z1, x2, y2, z2);
+        }
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: '#00f0ff',
+      transparent: true,
+      opacity: 0.14,
+      toneMapped: false,
+    });
+    return {
+      nodeCoords: coords,
+      graphLineSegments: new THREE.LineSegments(geo, mat),
+    };
+  }, []);
+
+  useEffect(() => {
+    const nodes = graphNodesRef.current;
+    if (nodes) {
+      for (let i = 0; i < nodeCoords.length; i += 1) {
+        const [x, y, z] = nodeCoords[i];
+        scratchObj.position.set(x, y, z);
+        scratchObj.rotation.set(0, 0, 0);
+        scratchObj.scale.setScalar(i % 4 === 0 ? 0.065 : 0.038);
+        scratchObj.updateMatrix();
+        nodes.setMatrixAt(i, scratchObj.matrix);
+      }
+      nodes.instanceMatrix.needsUpdate = true;
+    }
+
+    return () => {
+      graphLineSegments.geometry.dispose();
+      (graphLineSegments.material as THREE.Material).dispose();
+    };
+  }, [graphLineSegments, nodeCoords]);
+
+  // Local procedural Space Mono CanvasTexture (zero external CDN requests)
   const watermarkTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
@@ -174,9 +238,10 @@ export function VoidGridEnvironment() {
   }, []);
 
   useFrame((_state, delta) => {
+    const p = sceneState.progress;
     const floorMat = floorMeshRef.current?.material as THREE.ShaderMaterial | undefined;
     if (floorMat?.uniforms?.uProgress) {
-      floorMat.uniforms.uProgress.value = sceneState.progress;
+      floorMat.uniforms.uProgress.value = p;
     }
 
     const mesh = motesRef.current;
@@ -193,7 +258,7 @@ export function VoidGridEnvironment() {
         if (zVal < -13) zVal += 26;
         zArr[i] = zVal;
 
-        const zPos = zVal + (sceneState.progress - 0.5) * -10 * s.speed;
+        const zPos = zVal + (p - 0.5) * -10 * s.speed;
         const wrappedZ = ((((zPos + 13) % 26) + 26) % 26) - 13;
 
         scratchObj.position.set(s.x, s.y, wrappedZ);
@@ -205,9 +270,22 @@ export function VoidGridEnvironment() {
       mesh.instanceMatrix.needsUpdate = true;
     }
 
+    // 3D Cyan Node-Graph Constellation rotates strictly with scroll (zero idle drift) & brightens in Act IV-V
+    if (graphGroupRef.current) {
+      graphGroupRef.current.rotation.y = (p - 0.5) * 0.72;
+      graphGroupRef.current.rotation.z = (p - 0.5) * 0.18;
+      const boost = p < 0.7 ? 0.14 : 0.14 + ((p - 0.7) / 0.3) * 0.28;
+      if (graphLinesRef.current) {
+        (graphLinesRef.current.material as THREE.LineBasicMaterial).opacity = boost;
+      }
+      if (graphNodesRef.current) {
+        (graphNodesRef.current.material as THREE.MeshBasicMaterial).opacity = Math.min(0.9, boost * 2.2);
+      }
+    }
+
     if (watermarkRef.current) {
-      watermarkRef.current.position.x = 0.65 - sceneState.progress * 1.4;
-      watermarkRef.current.position.y = 0.45 + Math.sin(sceneState.progress * Math.PI * 2) * 0.4;
+      watermarkRef.current.position.x = 0.65 - p * 1.4;
+      watermarkRef.current.position.y = 0.45 + Math.sin(p * Math.PI * 2) * 0.4;
     }
   });
 
@@ -229,6 +307,15 @@ export function VoidGridEnvironment() {
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial toneMapped={false} transparent opacity={0.52} />
       </instancedMesh>
+
+      {/* 3D Glowing Cyan Node-Graph Constellation */}
+      <group ref={graphGroupRef}>
+        <primitive ref={graphLinesRef} object={graphLineSegments} />
+        <instancedMesh ref={graphNodesRef} args={[undefined, undefined, NODE_COUNT]}>
+          <octahedronGeometry args={[1, 0]} />
+          <meshBasicMaterial color="#00f0ff" transparent opacity={0.4} toneMapped={false} />
+        </instancedMesh>
+      </group>
 
       {/* Deep Z-Parallax Local Space Mono 3D Act Watermark Plane */}
       <mesh ref={watermarkRef} position={[0.65, 0.45, -7.8]}>
