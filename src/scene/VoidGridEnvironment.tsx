@@ -1,0 +1,191 @@
+import { Text } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { ACT_SPECS } from '../engine/narrativeData';
+import { sceneState, subscribeActChange } from '../engine/sceneState';
+
+const GRID_VERT = /* glsl */ `
+  varying vec3 vWorld;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorld = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const GRID_FRAG = /* glsl */ `
+  uniform vec3 uCyan;
+  uniform vec3 uAmber;
+  uniform float uProgress;
+  varying vec3 vWorld;
+
+  void main() {
+    vec2 coord = vWorld.xz * 0.72;
+    vec2 grid = abs(fract(coord - 0.5) - 0.5) / fwidth(coord);
+    float minor = 1.0 - min(min(grid.x, grid.y), 1.0);
+
+    vec2 majorCoord = vWorld.xz * 0.18;
+    vec2 majorGrid = abs(fract(majorCoord - 0.5) - 0.5) / fwidth(majorCoord);
+    float major = 1.0 - min(min(majorGrid.x, majorGrid.y), 1.0);
+
+    float distFade = exp(-length(vWorld.xz) * 0.075);
+    vec3 col = mix(uCyan * 0.42, uAmber * 0.65, major * 0.45 + uProgress * 0.2);
+    float alpha = (minor * 0.14 + major * 0.28) * distFade;
+    if (alpha < 0.005) discard;
+
+    gl_FragColor = vec4(col, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const MOTE_COUNT = 160;
+const scratchObj = new THREE.Object3D();
+
+interface MoteSeed {
+  x: number;
+  y: number;
+  z: number;
+  len: number;
+  speed: number;
+}
+
+export function VoidGridEnvironment() {
+  const [actIdx, setActIdx] = useState<0 | 1 | 2 | 3 | 4>(sceneState.actIndex);
+  const motesRef = useRef<THREE.InstancedMesh>(null);
+  const watermarkRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    return subscribeActChange((next) => setActIdx(next));
+  }, []);
+
+  const gridUniforms = useMemo(
+    () => ({
+      uCyan: { value: new THREE.Color('#00f0ff') },
+      uAmber: { value: new THREE.Color('#ff9e00') },
+      uProgress: { value: 0 },
+    }),
+    [],
+  );
+
+  const gridMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: GRID_VERT,
+        fragmentShader: GRID_FRAG,
+        uniforms: gridUniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    [gridUniforms],
+  );
+
+  useEffect(() => {
+    return () => {
+      gridMaterial.dispose();
+    };
+  }, [gridMaterial]);
+
+  const seeds = useMemo<MoteSeed[]>(() => {
+    const arr: MoteSeed[] = [];
+    for (let i = 0; i < MOTE_COUNT; i += 1) {
+      // Deterministic golden-ratio spiral scatter (no Math.random SSR/render jitter)
+      const angle = i * 2.399963229728653;
+      const radius = 3.2 + (i % 19) * 0.68;
+      const x = Math.cos(angle) * radius;
+      const y = (((i * 37) % 100) / 100 - 0.5) * 6.8;
+      const z = (((i * 53) % 100) / 100 - 0.5) * 26;
+      const len = 0.14 + (i % 5) * 0.08;
+      const speed = 0.8 + (i % 7) * 0.22;
+      arr.push({ x, y, z, len, speed });
+    }
+    return arr;
+  }, []);
+
+  // Pre-seed colors once (alternating cyan and amber data bus pulses)
+  useEffect(() => {
+    const mesh = motesRef.current;
+    if (!mesh) return;
+    const cCyan = new THREE.Color('#00f0ff');
+    const cAmber = new THREE.Color('#ff9e00');
+    for (let i = 0; i < MOTE_COUNT; i += 1) {
+      mesh.setColorAt(i, i % 3 === 0 ? cAmber : cCyan);
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, []);
+
+  useFrame((_state, delta) => {
+    gridUniforms.uProgress.value = sceneState.progress;
+
+    const mesh = motesRef.current;
+    if (mesh) {
+      const vel = sceneState.scrollVelocity;
+      const stretch = 1 + Math.abs(vel) * 9.5;
+      const zStep = vel * delta * 24;
+
+      for (let i = 0; i < MOTE_COUNT; i += 1) {
+        const s = seeds[i];
+        // Motion is strictly driven by scroll progress + active scroll velocity (zero idle drift)
+        s.z += zStep * s.speed;
+        if (s.z > 13) s.z -= 26;
+        if (s.z < -13) s.z += 26;
+
+        const zPos = s.z + (sceneState.progress - 0.5) * -10 * s.speed;
+        const wrappedZ = ((((zPos + 13) % 26) + 26) % 26) - 13;
+
+        scratchObj.position.set(s.x, s.y, wrappedZ);
+        scratchObj.scale.set(0.024, 0.024, s.len * stretch);
+        scratchObj.rotation.set(0, 0, 0);
+        scratchObj.updateMatrix();
+        mesh.setMatrixAt(i, scratchObj.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+
+    if (watermarkRef.current) {
+      watermarkRef.current.position.x = 0.65 - sceneState.progress * 1.4;
+      watermarkRef.current.position.y = 0.45 + Math.sin(sceneState.progress * Math.PI * 2) * 0.4;
+    }
+  });
+
+  const actSpec = ACT_SPECS[actIdx];
+
+  return (
+    <group>
+      {/* 3D Perspective Floor & Ceiling Coordinate Grids */}
+      <mesh position={[0, -3.55, 0]} rotation={[-Math.PI / 2, 0, 0]} material={gridMaterial}>
+        <planeGeometry args={[52, 52]} />
+      </mesh>
+      <mesh position={[0, 3.55, 0]} rotation={[Math.PI / 2, 0, 0]} material={gridMaterial}>
+        <planeGeometry args={[52, 52]} />
+      </mesh>
+
+      {/* Scroll-Velocity Driven 3D Data-Bus Particles */}
+      <instancedMesh ref={motesRef} args={[undefined, undefined, MOTE_COUNT]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial toneMapped={false} transparent opacity={0.52} />
+      </instancedMesh>
+
+      {/* Deep Z-Parallax 3D Act Watermark */}
+      <group ref={watermarkRef} position={[0.65, 0.45, -7.8]}>
+        <Suspense fallback={null}>
+          <Text
+            fontSize={1.65}
+            letterSpacing={0.08}
+            color="#00f0ff"
+            fillOpacity={0.075}
+            outlineWidth={0.008}
+            outlineColor="#00f0ff"
+            outlineOpacity={0.14}
+            anchorX="center"
+            anchorY="middle"
+          >
+            {actSpec.watermark}
+          </Text>
+        </Suspense>
+      </group>
+    </group>
+  );
+}

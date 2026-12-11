@@ -5,6 +5,7 @@ import { useMasterScrollEngine } from './engine/masterTimeline';
 import { ACT_SPECS } from './engine/narrativeData';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { hasWebGL2, parseFrozenProgress } from './lib/webglDetect';
+import { StageCanvas } from './scene/StageCanvas';
 
 export default function App() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -29,7 +30,12 @@ export default function App() {
         ))}
       </div>
 
-      {webgl2Ready && <CockpitHud />}
+      {webgl2Ready && (
+        <>
+          <StageCanvas />
+          <CockpitHud />
+        </>
+      )}
       <TerminalCursor />
     </main>
   );
