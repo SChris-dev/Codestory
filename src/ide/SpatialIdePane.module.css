@@ -263,6 +263,9 @@
   color: var(--syn-comment);
   font-style: italic;
 }
+.synString {
+  color: var(--emerald);
+}
 
 /* Act III IDE Diagnostics Table & Compact Triangle Coverage Matrix */
 .diagSummaryBar {

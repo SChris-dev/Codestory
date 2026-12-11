@@ -74,7 +74,7 @@ export function CockpitHud() {
           </div>
 
           <div ref={hintRef} className={styles.scrollHint} aria-hidden="true">
-            ↓ SCROLL · 0.00ms → 16.67ms ↓
+            ↓ scroll to build the diamond ↓
           </div>
 
           <div className={styles.bottomSlot}>

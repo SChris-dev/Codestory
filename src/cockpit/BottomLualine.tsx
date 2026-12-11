@@ -109,7 +109,7 @@ export function BottomLualine({ activeAct }: BottomLualineProps) {
   }, []);
 
   return (
-    <footer className={styles.lualine} aria-label="Neovim Pipeline Statusline">
+    <footer className={styles.lualine} aria-label="Status bar">
       <div className={styles.leftGroup}>
         <span
           className={styles.modePill}
@@ -117,7 +117,6 @@ export function BottomLualine({ activeAct }: BottomLualineProps) {
         >
           {spec.vimMode}
         </span>
-        <span className={styles.branchBadge}>main* // GLSL_300_ES</span>
         <div className={styles.commandEcho} aria-label={spec.commandPrompt}>
           <span ref={cmdRef} className={styles.commandText} aria-hidden="true" />
           <span className="nvim-block-cursor" aria-hidden="true" />
@@ -139,22 +138,22 @@ export function BottomLualine({ activeAct }: BottomLualineProps) {
         <HardwareSwitch
           label={`TILT:${tiltOn ? 'ON' : 'OFF'}`}
           active={tiltOn}
-          cursorTag="[TOGGLE_3D_TILT]"
+          cursorTag="[tilt on/off]"
           onClick={() => updateUiSettings({ tiltEnabled: !uiSettings.tiltEnabled })}
         />
 
         <HardwareSwitch
           label={`FX:${postFxOn ? 'ON' : 'OFF'}`}
           active={postFxOn}
-          cursorTag="[TOGGLE_POST_FX]"
+          cursorTag="[effects on/off]"
           onClick={() => updateUiSettings({ postFxEnabled: !uiSettings.postFxEnabled })}
         />
 
         {activeAct === 4 && (
           <HardwareSwitch
-            label="RESET_3D"
+            label="RESET"
             active={false}
-            cursorTag="[RESET_ORBIT]"
+            cursorTag="[reset diamond]"
             onClick={resetOrbitAndUniforms}
           />
         )}

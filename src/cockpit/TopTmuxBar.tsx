@@ -18,7 +18,7 @@ function TmuxTabButton({ spec, isActive, fillRef }: TmuxTabButtonProps) {
     tiltDeg: 11,
     pullPx: 4,
     liftZ: 12,
-    cursorTag: `[JUMP_${spec.tmuxLabel}]`,
+    cursorTag: `[go to ${spec.punchWord.toLowerCase()}]`,
     scrambleText: spec.tmuxLabel,
   });
 
@@ -52,32 +52,12 @@ interface TopTmuxBarProps {
 
 export function TopTmuxBar({ activeAct }: TopTmuxBarProps) {
   const clockRef = useRef<HTMLSpanElement>(null);
-  const yawRef = useRef<HTMLSpanElement>(null);
-  const pitchRef = useRef<HTMLSpanElement>(null);
-  const distRef = useRef<HTMLSpanElement>(null);
-  const velRef = useRef<HTMLSpanElement>(null);
   const fillRefs = useRef<(HTMLSpanElement | null)[]>([null, null, null, null, null]);
 
   useEffect(() => {
-    const radToDeg = 180 / Math.PI;
     const updateTelemetry = () => {
       if (clockRef.current) {
-        clockRef.current.textContent = `${sceneState.frameMs.toFixed(2)} / 16.67ms`;
-      }
-      if (yawRef.current) {
-        const y = sceneState.camera.yaw * radToDeg;
-        yawRef.current.textContent = `${y >= 0 ? '+' : ''}${y.toFixed(1)}°`;
-      }
-      if (pitchRef.current) {
-        const pt = sceneState.camera.pitch * radToDeg;
-        pitchRef.current.textContent = `${pt >= 0 ? '+' : ''}${pt.toFixed(1)}°`;
-      }
-      if (distRef.current) {
-        distRef.current.textContent = `${sceneState.camera.distance.toFixed(1)}u`;
-      }
-      if (velRef.current) {
-        const v = Math.abs(sceneState.scrollVelocity) * 100;
-        velRef.current.textContent = `${v.toFixed(0)}%`;
+        clockRef.current.textContent = `${sceneState.frameMs.toFixed(2)} ms / 16.67`;
       }
 
       const p = sceneState.progress;
@@ -101,13 +81,13 @@ export function TopTmuxBar({ activeAct }: TopTmuxBarProps) {
   }, []);
 
   return (
-    <header className={styles.topBar} aria-label="GPU Pipeline Navigation and Telemetry">
+    <header className={styles.topBar} aria-label="Story steps">
       <div className={styles.leftCluster}>
         <div className={styles.sessionBadge}>
           <span className={styles.sessionDot} aria-hidden="true" />
-          <span>0x00→PIXEL // #04096</span>
+          <span>~/codestory</span>
         </div>
-        <nav className={styles.tabList} role="tablist" aria-label="Pipeline Acts">
+        <nav className={styles.tabList} role="tablist" aria-label="Story steps">
           {ACT_SPECS.map((spec, idx) => (
             <TmuxTabButton
               key={spec.id}
@@ -122,36 +102,12 @@ export function TopTmuxBar({ activeAct }: TopTmuxBarProps) {
       </div>
 
       <div className={styles.telemetryCluster}>
-        <div className={styles.clockBlock} title="Illustrative timings inside a 60Hz 16.67ms budget">
+        <div className={styles.clockBlock} title="One frame inside a 60Hz 16.67ms budget">
           <span ref={clockRef} className={styles.clockValue}>
-            0.00 / 16.67ms
+            0.00 ms / 16.67
           </span>
-          <span className={styles.clockNote}>ILLUSTRATIVE</span>
+          <span className={styles.clockNote}>ONE FRAME</span>
         </div>
-        <span className={`${styles.metric} ${styles.metricHideMd}`}>
-          <span>YAW</span>
-          <span ref={yawRef} className={styles.metricVal}>
-            -8.0°
-          </span>
-        </span>
-        <span className={`${styles.metric} ${styles.metricHideMd}`}>
-          <span>PITCH</span>
-          <span ref={pitchRef} className={styles.metricVal}>
-            +4.0°
-          </span>
-        </span>
-        <span className={styles.metric}>
-          <span>Z</span>
-          <span ref={distRef} className={styles.metricVal}>
-            12.6u
-          </span>
-        </span>
-        <span className={`${styles.metric} ${styles.metricHideMd}`}>
-          <span>VEL</span>
-          <span ref={velRef} className={styles.metricVal}>
-            0%
-          </span>
-        </span>
       </div>
     </header>
   );

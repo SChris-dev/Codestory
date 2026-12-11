@@ -22,7 +22,7 @@ export function useMagnetic3D<T extends HTMLElement = HTMLButtonElement>(
     tiltDeg = 10,
     pullPx = 5,
     liftZ = 14,
-    cursorTag = '[EXEC]',
+    cursorTag = '[click]',
     scrambleText,
   } = options;
 

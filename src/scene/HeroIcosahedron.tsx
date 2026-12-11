@@ -578,7 +578,7 @@ export function HeroIcosahedron() {
         frustumCulled={false}
         onPointerOver={() => {
           if (sceneState.actIndex === 4) {
-            setCursorLink('ui-control', 0, '[DRAG_ORBIT_3D]');
+            setCursorLink('ui-control', 0, '[drag to spin]');
           }
         }}
         onPointerOut={() => {
@@ -597,8 +597,7 @@ export function HeroIcosahedron() {
         onPointerOver={(e) => {
           if (typeof e.instanceId === 'number') {
             e.stopPropagation();
-            const rec = ico.uniqueVertices[e.instanceId];
-            setCursorLink('vertex', e.instanceId, `[v${e.instanceId}: ${rec.addressHex}]`);
+            setCursorLink('vertex', e.instanceId, `[point ${e.instanceId}]`);
           }
         }}
         onPointerOut={() => {

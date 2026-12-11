@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ACT_SPECS, ASCII_RAMP } from '../engine/narrativeData';
+import { useEffect, useState } from 'react';
+import { ACT_SPECS, PALETTE_LABELS } from '../engine/narrativeData';
 import {
   interactiveUniforms,
   PALETTE_MODES,
@@ -9,16 +9,13 @@ import {
   subscribeUniforms,
   updateInteractiveUniforms,
 } from '../engine/sceneState';
-import { getIcosahedronData } from '../lib/ieee754';
-import vertRaw from '../scene/shaders/icosahedron.vert.glsl?raw';
-import fragRaw from '../scene/shaders/surface.frag.glsl?raw';
+import { snippetToPlainText } from '../engine/storySnippets';
 import styles from './MobileSpatialDeck.module.css';
 
 export function MobileSpatialDeck() {
   const [actIdx, setActIdx] = useState<0 | 1 | 2 | 3 | 4>(() => sceneState.actIndex);
-  const [tab, setTab] = useState<'story' | 'buffer'>('story');
+  const [tab, setTab] = useState<'story' | 'code'>('story');
   const [uniRev, setUniRev] = useState(0);
-  const ico = useMemo(() => getIcosahedronData(1.65), []);
 
   useEffect(() => {
     const u1 = subscribeActChange((next) => setActIdx(next));
@@ -32,22 +29,8 @@ export function MobileSpatialDeck() {
   void uniRev;
   const spec = ACT_SPECS[actIdx];
 
-  const bufferSnippet = useMemo(() => {
-    if (actIdx === 0) {
-      return ico.uniqueVertices
-        .slice(0, 6)
-        .map((v) => `${v.addressHex}  ${v.hexX.slice(2)} ${v.hexY.slice(2)} ${v.hexZ.slice(2)}`)
-        .join('\n');
-    }
-    if (actIdx === 1) return vertRaw.split('\n').slice(0, 14).join('\n');
-    if (actIdx === 2) {
-      return `PRIM: TRIANGLES (20)\nVOXELS: 560 INSTANCES\nASCII_LUT: "${ASCII_RAMP}"`;
-    }
-    return fragRaw.split('\n').slice(0, 16).join('\n');
-  }, [actIdx, ico]);
-
   return (
-    <section className={styles.mobileDeck} aria-label="Mobile GPU Pipeline Deck">
+    <section className={styles.mobileDeck} aria-label="Story panel">
       <div className={styles.deckHeader}>
         <span className={styles.deckTitle}>
           [{spec.actNumber}] {spec.bufferFile}
@@ -62,10 +45,10 @@ export function MobileSpatialDeck() {
           </button>
           <button
             type="button"
-            className={`${styles.tabBtn} ${tab === 'buffer' ? styles.tabBtnActive : ''}`}
-            onClick={() => setTab('buffer')}
+            className={`${styles.tabBtn} ${tab === 'code' ? styles.tabBtnActive : ''}`}
+            onClick={() => setTab('code')}
           >
-            BUFFER
+            CODE
           </button>
         </div>
       </div>
@@ -86,7 +69,7 @@ export function MobileSpatialDeck() {
                     }`}
                     onClick={() => updateInteractiveUniforms({ paletteMode: mode })}
                   >
-                    {mode.toUpperCase()}
+                    {PALETTE_LABELS[mode]}
                   </button>
                 ))}
                 <button
@@ -94,13 +77,13 @@ export function MobileSpatialDeck() {
                   className={styles.chip}
                   onClick={resetOrbitAndUniforms}
                 >
-                  RESET_3D
+                  RESET
                 </button>
               </div>
             )}
           </>
         ) : (
-          <pre className={styles.bufferPre}>{bufferSnippet}</pre>
+          <pre className={styles.bufferPre}>{snippetToPlainText(actIdx)}</pre>
         )}
       </div>
     </section>

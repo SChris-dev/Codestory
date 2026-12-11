@@ -9,11 +9,11 @@ export const ACT_IDS = [
 export type ActId = (typeof ACT_IDS)[number];
 
 export const VIM_MODES = [
-  'DMA_STREAM',
-  'VERT_EXEC',
-  'RAST_SWEEP',
-  'FRAG_ALU',
-  'VSYNC_LOCK',
+  'LOAD',
+  'CONNECT',
+  'FILL',
+  'LIGHT',
+  'DONE',
 ] as const;
 
 export type VimMode = (typeof VIM_MODES)[number];
@@ -150,7 +150,7 @@ export const sceneState: SceneState = {
   scrollVelocity: 0,
   actIndex: 0,
   actId: 'RAW_BUFFER',
-  vimMode: 'DMA_STREAM',
+  vimMode: 'LOAD',
   frameMs: 0,
   camera: {
     yaw: -0.24,

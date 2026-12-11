@@ -29,10 +29,10 @@ export function ZPunchTitleOverlay() {
         lastAct = zPunchActIndex;
         const spec = ACT_SPECS[zPunchActIndex];
         if (kickerRef.current) {
-          kickerRef.current.textContent = `STAGE ${spec.actNumber} // ${spec.vimMode}`;
+          kickerRef.current.textContent = `STEP ${spec.actNumber}`;
         }
         if (titleRef.current) {
-          titleRef.current.textContent = spec.headlineAccessible;
+          titleRef.current.textContent = spec.punchWord;
           titleRef.current.style.color =
             zPunchActIndex === 4
               ? 'var(--phosphor)'

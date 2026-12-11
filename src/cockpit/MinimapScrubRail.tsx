@@ -71,7 +71,7 @@ export function MinimapScrubRail() {
       aria-label="3D Timeline Minimap Scrubber"
       onPointerEnter={(e) => {
         if (!pointerState.isFrozenMode) {
-          setCursorReticle('[SCRUB_MAP]', e.currentTarget);
+          setCursorReticle('[jump]', e.currentTarget);
         }
       }}
       onPointerLeave={() => {

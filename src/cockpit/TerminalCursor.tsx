@@ -84,7 +84,7 @@ export function TerminalCursor() {
       const activeTag =
         cursorLinkTarget.label ||
         cursorReticleState.tag ||
-        (pointerState.isDraggingOrbit ? '[ORBIT_3D]' : '');
+        (pointerState.isDraggingOrbit ? '[spinning]' : '');
 
       if (activeTag !== lastTag) {
         lastTag = activeTag;

@@ -5,24 +5,24 @@ import styles from './WarningCascadeStack.module.css';
 
 const ALERTS = [
   {
-    code: 'DEADLINE_WARN',
-    text: '4.57ms BUDGET REMAINING — DISPATCHING 560 FRAGMENT ALU THREADS',
+    code: '4.5 ms LEFT',
+    text: 'hurry — 560 pixels still need light',
     zBase: -110,
     rotZ: -4.2,
     dir: -1,
     amber: false,
   },
   {
-    code: 'ALU_PRESSURE',
-    text: 'INTERPOLATING BARYCENTRIC FACE NORMALS & GRAZING FRESNEL RIM',
+    code: 'BUSY',
+    text: 'working out which sides face the lamp',
     zBase: 0,
     rotZ: 2.1,
     dir: 1,
     amber: true,
   },
   {
-    code: 'VSYNC_LOCK_IN',
-    text: '60.0Hz DISPLAY BEAM REFRESH IMMINENT — ZERO DROPPED FRAMES',
+    code: 'ALMOST',
+    text: 'the screen refreshes in a moment',
     zBase: 110,
     rotZ: -3.1,
     dir: -1,
