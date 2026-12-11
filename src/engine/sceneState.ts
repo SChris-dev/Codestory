@@ -50,6 +50,18 @@ export interface SceneState {
     lookAtY: number;
     lookAtZ: number;
   };
+  cinematography: {
+    dofFocusDistance: number;
+    dofBokehScale: number;
+    caretCharProgress: number;
+    zPunchProgress: number;
+    zPunchActIndex: 0 | 1 | 2 | 3 | 4;
+    zPunchOpacity: number;
+    datamoshImpulse: number;
+    effectiveDatamosh: number;
+    warningCascade: number;
+    crtScanlineAlpha: number;
+  };
   pipeline: {
     corridorSpreadZ: number;
     vertexCollapse: number;
@@ -141,14 +153,26 @@ export const sceneState: SceneState = {
   vimMode: 'DMA_STREAM',
   frameMs: 0,
   camera: {
-    yaw: -0.14,
-    pitch: 0.07,
+    yaw: -0.24,
+    pitch: 0.1,
     roll: 0,
-    distance: 13.5,
+    distance: 4.5,
     fov: 45,
-    lookAtX: -0.4,
-    lookAtY: 0,
-    lookAtZ: 0,
+    lookAtX: -2.6,
+    lookAtY: 0.4,
+    lookAtZ: 0.5,
+  },
+  cinematography: {
+    dofFocusDistance: 4.1,
+    dofBokehScale: 3.1,
+    caretCharProgress: 0,
+    zPunchProgress: 0,
+    zPunchActIndex: 1,
+    zPunchOpacity: 0,
+    datamoshImpulse: 0,
+    effectiveDatamosh: 0,
+    warningCascade: 0,
+    crtScanlineAlpha: 0.05,
   },
   pipeline: {
     corridorSpreadZ: 0,

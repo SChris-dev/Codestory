@@ -33,14 +33,24 @@ export function CameraRig() {
     pointerState.dampedX += (targetPtrX - pointerState.dampedX) * ptrDamp;
     pointerState.dampedY += (targetPtrY - pointerState.dampedY) * ptrDamp;
 
-    // Velocity-coupled chromatic aberration (snaps cleanly to 0 when stopped)
+    // Velocity-gated datamosh + chromatic aberration (erupts across act cuts on scroll, settles cleanly to 0 when stopped)
+    const absVel = Math.abs(sceneState.scrollVelocity);
+    if (!pointerState.isFrozenMode) {
+      sceneState.cinematography.effectiveDatamosh = uiSettings.reducedMotion
+        ? 0
+        : Math.max(
+            sceneState.cinematography.datamoshImpulse * Math.min(absVel * 3.2, 1.0),
+            absVel * 0.38,
+          );
+    }
+
     const wipeBoost =
       sceneState.pipeline.vsyncWipe > 0.02 && sceneState.pipeline.vsyncWipe < 0.98
         ? Math.sin(sceneState.pipeline.vsyncWipe * Math.PI) * 0.0038
         : 0;
     sceneState.pipeline.aberrationOffset = uiSettings.reducedMotion
       ? 0
-      : Math.abs(sceneState.scrollVelocity) * 0.0042 + wipeBoost;
+      : absVel * 0.0046 + sceneState.cinematography.effectiveDatamosh * 0.0062 + wipeBoost;
 
     // Spherical orbit camera position + smooth cursor parallax
     const cam = sceneState.camera;
