@@ -1,6 +1,5 @@
-import { Line } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { interactiveUniforms, liveMatricesRef, sceneState } from '../engine/sceneState';
 
@@ -9,6 +8,28 @@ const LIGHT_RADIUS = 3.6;
 export function DirectionalLightRig() {
   const rigRef = useRef<THREE.Group>(null);
   const emitterRef = useRef<THREE.Group>(null);
+
+  // Lightweight native THREE.Line beam (zero Line2/LineMaterial per-frame overhead)
+  const beamLine = useMemo(() => {
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, LIGHT_RADIUS - 1.75),
+    ]);
+    const mat = new THREE.LineBasicMaterial({
+      color: '#ff9e00',
+      transparent: true,
+      opacity: 0.42,
+      toneMapped: false,
+    });
+    return new THREE.Line(geo, mat);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      beamLine.geometry.dispose();
+      (beamLine.material as THREE.Material).dispose();
+    };
+  }, [beamLine]);
 
   useFrame(() => {
     const rig = rigRef.current;
@@ -39,7 +60,7 @@ export function DirectionalLightRig() {
           <octahedronGeometry args={[0.14, 0]} />
           <meshBasicMaterial color="#ff9e00" toneMapped={false} />
         </mesh>
-        <mesh rotation={[0, 0, 0]}>
+        <mesh>
           <ringGeometry args={[0.22, 0.27, 24]} />
           <meshBasicMaterial
             color="#00f0ff"
@@ -49,19 +70,7 @@ export function DirectionalLightRig() {
             toneMapped={false}
           />
         </mesh>
-        <Line
-          points={[
-            [0, 0, 0],
-            [0, 0, LIGHT_RADIUS - 1.75],
-          ]}
-          color="#ff9e00"
-          lineWidth={1.2}
-          transparent
-          opacity={0.45}
-          dashed
-          dashSize={0.18}
-          gapSize={0.12}
-        />
+        <primitive object={beamLine} />
       </group>
     </group>
   );

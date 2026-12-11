@@ -33,26 +33,7 @@ export function CameraRig() {
     pointerState.dampedX += (targetPtrX - pointerState.dampedX) * ptrDamp;
     pointerState.dampedY += (targetPtrY - pointerState.dampedY) * ptrDamp;
 
-    // Velocity-gated datamosh + chromatic aberration (erupts across act cuts on scroll, settles cleanly to 0 when stopped)
-    const absVel = Math.abs(sceneState.scrollVelocity);
-    if (!pointerState.isFrozenMode) {
-      sceneState.cinematography.effectiveDatamosh = uiSettings.reducedMotion
-        ? 0
-        : Math.max(
-            sceneState.cinematography.datamoshImpulse * Math.min(absVel * 3.2, 1.0),
-            absVel * 0.38,
-          );
-    }
-
-    const wipeBoost =
-      sceneState.pipeline.vsyncWipe > 0.02 && sceneState.pipeline.vsyncWipe < 0.98
-        ? Math.sin(sceneState.pipeline.vsyncWipe * Math.PI) * 0.0038
-        : 0;
-    sceneState.pipeline.aberrationOffset = uiSettings.reducedMotion
-      ? 0
-      : absVel * 0.0046 + sceneState.cinematography.effectiveDatamosh * 0.0062 + wipeBoost;
-
-    // Spherical orbit camera centered on the diamond + opposite-side framing offset
+    // Spherical orbit camera centered on the diamond + clean opposite-side framing offset
     const cam = sceneState.camera;
     const yaw = cam.yaw + pointerState.dampedX * 0.095;
     const pitch = cam.pitch + pointerState.dampedY * 0.065;
@@ -83,7 +64,7 @@ export function CameraRig() {
     if (camObj instanceof THREE.PerspectiveCamera) {
       const targetFov = uiSettings.reducedMotion
         ? cam.fov
-        : cam.fov + Math.abs(sceneState.scrollVelocity) * 5.2;
+        : cam.fov + Math.abs(sceneState.scrollVelocity) * 3.5;
       if (Math.abs(camObj.fov - targetFov) > 0.01) {
         camObj.fov = targetFov;
         camObj.updateProjectionMatrix();

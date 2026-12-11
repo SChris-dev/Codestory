@@ -72,9 +72,12 @@ export interface IcosahedronDataBundle {
   radius: number;
   uniqueVertices: UniqueVertexRecord[];
   faces: TriangleFaceRecord[];
+  edges: readonly (readonly [number, number])[];
   positions: Float32Array;
   flatPositions: Float32Array;
   corridorOffsets: Float32Array;
+  faceCenters: Float32Array;
+  faceNormals: Float32Array;
   barycentrics: Float32Array;
   vertexIds: Float32Array;
   faceIds: Float32Array;
@@ -158,6 +161,10 @@ export function getIcosahedronData(radius = 1.65): IcosahedronDataBundle {
   }
 
   const faces: TriangleFaceRecord[] = [];
+  const faceCenters = new Float32Array(vertexCount * 3);
+  const faceNormals = new Float32Array(vertexCount * 3);
+  const edgeSet = new Set<string>();
+  const rawEdges: [number, number][] = [];
   const vA = new THREE.Vector3();
   const vB = new THREE.Vector3();
   const vC = new THREE.Vector3();
@@ -178,16 +185,53 @@ export function getIcosahedronData(radius = 1.65): IcosahedronDataBundle {
     ac.subVectors(vC, vA);
     nrm.crossVectors(ab, ac).normalize();
 
+    const cx = (vA.x + vB.x + vC.x) / 3;
+    const cy = (vA.y + vB.y + vC.y) / 3;
+    const cz = (vA.z + vB.z + vC.z) / 3;
+
+    for (let k = 0; k < 3; k += 1) {
+      const vi = (i0 + k) * 3;
+      faceCenters[vi] = cx;
+      faceCenters[vi + 1] = cy;
+      faceCenters[vi + 2] = cz;
+      faceNormals[vi] = nrm.x;
+      faceNormals[vi + 1] = nrm.y;
+      faceNormals[vi + 2] = nrm.z;
+    }
+
+    const triIds: [number, number, number] = [vertexIds[i0], vertexIds[i1], vertexIds[i2]];
+    const pairs: [number, number][] = [
+      [triIds[0], triIds[1]],
+      [triIds[1], triIds[2]],
+      [triIds[2], triIds[0]],
+    ];
+    for (let e = 0; e < pairs.length; e += 1) {
+      const a = Math.min(pairs[e][0], pairs[e][1]);
+      const b = Math.max(pairs[e][0], pairs[e][1]);
+      const key = `${a}:${b}`;
+      if (!edgeSet.has(key)) {
+        edgeSet.add(key);
+        rawEdges.push([a, b]);
+      }
+    }
+
     faces.push({
       faceIndex: f,
-      vertexIds: [vertexIds[i0], vertexIds[i1], vertexIds[i2]],
+      vertexIds: triIds,
       a: [vA.x, vA.y, vA.z],
       b: [vB.x, vB.y, vB.z],
       c: [vC.x, vC.y, vC.z],
-      center: [(vA.x + vB.x + vC.x) / 3, (vA.y + vB.y + vC.y) / 3, (vA.z + vB.z + vC.z) / 3],
+      center: [cx, cy, cz],
       normal: [nrm.x, nrm.y, nrm.z],
     });
   }
+
+  // Sort the 30 unique edges crown-to-base by midpoint Y descending for crisp progressive drawing
+  rawEdges.sort((e1, e2) => {
+    const midY1 = (uniqueVertices[e1[0]].y + uniqueVertices[e1[1]].y) * 0.5;
+    const midY2 = (uniqueVertices[e2[0]].y + uniqueVertices[e2[1]].y) * 0.5;
+    return midY2 - midY1;
+  });
 
   geo.dispose();
 
@@ -195,9 +239,12 @@ export function getIcosahedronData(radius = 1.65): IcosahedronDataBundle {
     radius,
     uniqueVertices,
     faces,
+    edges: rawEdges,
     positions,
     flatPositions,
     corridorOffsets,
+    faceCenters,
+    faceNormals,
     barycentrics,
     vertexIds,
     faceIds,

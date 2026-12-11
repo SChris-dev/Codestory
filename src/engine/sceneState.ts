@@ -52,32 +52,21 @@ export interface SceneState {
     lookAtZ: number;
   };
   cinematography: {
-    dofFocusDistance: number;
-    dofBokehScale: number;
     caretCharProgress: number;
-    zPunchProgress: number;
-    zPunchActIndex: 0 | 1 | 2 | 3 | 4;
-    zPunchOpacity: number;
-    datamoshImpulse: number;
-    effectiveDatamosh: number;
-    warningCascade: number;
-    crtScanlineAlpha: number;
+    cutPulse: number;
   };
   pipeline: {
-    corridorSpreadZ: number;
-    vertexCollapse: number;
-    wireframeMorph: number;
-    matrixOrbitAngle: number;
-    rasterScanPos: number;
-    voxelExtrusion: number;
-    pixelGridSize: number;
-    activeShaderLine: number;
+    pointExpand: number;
+    edgeDraw: number;
+    gyroScale: number;
+    faceAssemble: number;
+    scanHaloY: number;
+    coreGlow: number;
     lightAzimuth: number;
     lightElevation: number;
     shadeMix: number;
     vsyncWipe: number;
     bloomIntensity: number;
-    aberrationOffset: number;
   };
   panes: {
     storyCard: SpatialPanePose;
@@ -149,43 +138,32 @@ export const sceneState: SceneState = {
   vimMode: 'LOAD',
   frameMs: 0,
   camera: {
-    yaw: -0.35,
-    pitch: 0.14,
-    roll: 0,
-    distance: 3.1,
+    yaw: -0.42,
+    pitch: 0.24,
+    roll: -0.05,
+    distance: 3.3,
     fov: 42,
-    framing: -0.7,
+    framing: -0.56,
     lookAtX: 0,
     lookAtY: 0,
     lookAtZ: 0,
   },
   cinematography: {
-    dofFocusDistance: 4.1,
-    dofBokehScale: 3.1,
     caretCharProgress: 0,
-    zPunchProgress: 0,
-    zPunchActIndex: 1,
-    zPunchOpacity: 0,
-    datamoshImpulse: 0,
-    effectiveDatamosh: 0,
-    warningCascade: 0,
-    crtScanlineAlpha: 0.05,
+    cutPulse: 0,
   },
   pipeline: {
-    corridorSpreadZ: 0,
-    vertexCollapse: 0,
-    wireframeMorph: 0,
-    matrixOrbitAngle: 0,
-    rasterScanPos: -1.2,
-    voxelExtrusion: 0,
-    pixelGridSize: 48,
-    activeShaderLine: 1,
-    lightAzimuth: -Math.PI / 2,
-    lightElevation: 0.45,
+    pointExpand: 0.22,
+    edgeDraw: 0,
+    gyroScale: 0,
+    faceAssemble: 0,
+    scanHaloY: 2.1,
+    coreGlow: 0,
+    lightAzimuth: -Math.PI * 0.6,
+    lightElevation: 0.28,
     shadeMix: 0,
     vsyncWipe: 0,
-    bloomIntensity: 0.75,
-    aberrationOffset: 0,
+    bloomIntensity: 0.65,
   },
   panes: {
     storyCard: emptyPose(),

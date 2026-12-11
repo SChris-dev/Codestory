@@ -1,39 +1,36 @@
 # Codestory — How Code Becomes a Diamond in 16.67 ms
 
-A full-3D scrollytelling experience showing how familiar **Python, JavaScript, and C** turns a list of numbers into a glowing 3D diamond inside a single 60 Hz frame (`16.67 ms`).
+A locked-60fps full-3D motion-design scrollytelling experience showing how simple **Python, JavaScript, and C** turns 12 coordinates into a glowing crystalline 3D diamond inside one `16.67 ms` frame.
 
-## The Five Steps
+## Five Motion-Design Stages
 
-1. **Numbers (`points.py`)** — Starts with 12 points in a Python list and a `for` loop (`print(p)`), floating out in deep space. Hover any point line to trace a 3D laser beam straight to that point.
-2. **Shape (`shape.js`)** — A JavaScript `for` loop joins every three points into 20 triangles (`drawLine`, `console.log`), folding loose dots into a wireframe diamond.
-3. **Pixels (`fill.c`)** — Nested C `for` loops test pixels across the screen (`inside_triangle`, `paint`, `printf`) as a 3D laser sweep extrudes 560 pixel blocks across the faces.
-4. **Light (`light.py`)** — A swinging 3D light illuminates the diamond with blue brightness and an orange edge rim (`dot`, `max`, `print`). Hover any lighting line to isolate it on the diamond.
-5. **Diamond (`show.js`)** — Right on time at `16.67 ms`. The voxel blocks resolve into the crystalline 3D diamond framed by a 48-node spherical constellation—drag directly on the diamond to spin it or tweak `LIGHT`, `GLOW`, `LINES`, and `COLOR` (`ICE / FIRE / NEON`).
+1. **01 · 12 Points (`points.py`)** — Twelve vertex beacons and spinning 3D target reticle rings burst outward from the center along a golden spiral. Hover any coordinate line to fire a 3D laser beam straight to that point.
+2. **02 · 30 Lines (`lines.js`)** — Thirty neon edge beams shoot tip-to-tip from crown to base to lock the wireframe frame while two precision 3D gyroscope rings expand into orbit around it.
+3. **03 · 20 Faces (`faces.c`)** — Twenty exploded triangular crystal plates materialize floating outward along their normals and cascade-slam shut in a pure GPU vertex shader as an equatorial 3D laser halo sweeps down the diamond.
+4. **04 · Add Light (`light.py`)** — An orbiting 3D light rig sweeps blue Lambertian faces and gold Fresnel edges across the facets while a glowing counter-rotating inner diamond core ignites inside.
+5. **05 · The Diamond (`diamond.js`)** — A radial VSync shockwave ring bursts outward at `16.67 ms`, leaving the multi-layer crystalline diamond ready to drag-and-spin with `ICE / FIRE / NEON` styles and live light angle control.
 
-## Motion & Camera Design
+## 60fps Engineering & Clean Stage
 
-- **Diamond-Centered Wild Orbit**: The diamond sits at the world origin while the camera continuously orbits through `780°` of yaw, plunges from high top-down angles (`+68°`) to low hero angles (`-32°`), swings from tight macro (`2.6u`) to wide establishing shots (`12u`), performs a dolly-zoom into the finale, banks dynamically, and whips through a `360°` barrel roll between Steps 3 and 4.
-- **Camera-Locked Story Card**: One clean floating 3D code card stays locked in front of the camera (with FOV compensation so text stays crisp at every zoom) and alternates left/right across acts while the diamond automatically counter-frames on the opposite side.
-- **Zero-Drift Stop-Scroll Law**: Every pixel of scroll drives motion; stopping scroll freezes the camera, spin, and velocity datamosh cleanly while keeping pointer tilt, hover lasers, and Act V drag-to-orbit live.
+- **Single-Pass Post-Processing**: `<EffectComposer multisampling={0}>` with merged mipmap `<Bloom>` + `<Vignette>` at `dpr={[1, 1.5]}` (`alpha: false`, `stencil: false`).
+- **Zero Per-Frame Bloat Loops**: Exploded 20-facet crystal assembly and the 96-star field run 100% in GPU vertex shaders, zero `backdrop-filter` or animated CSS blur passes, and zero layout-thrashing DOM writes during scroll.
+- **Spring-Damped Floating Code Card**: One minimal `286px` 3D terminal card floats with physical inertia beside the diamond while a smooth 5-shot `425°` camera arc keeps the diamond center stage.
 
 ## Controls & Cut Inspection
 
-- **Scroll**: Continuously advances or rewinds the 5 steps from `0.00 ms → 16.67 ms`.
-- **Hover / Drag**: Hover code lines to fire 3D laser beams onto points, triangles, or lighting terms; drag the diamond directly in Step 5 to spin it with inertia.
+- **Scroll**: Continuously advances or rewinds from `0.00 ms → 16.67 ms` (halts cleanly with zero drift the moment scroll stops).
+- **Hover / Drag**: Hover code lines to trace 3D points, pop crystal plates, or isolate blue glow / gold rim / surface angles; drag directly on the diamond in Step 5 to spin it with inertia.
 - **Keyboard**:
   - `1`–`5`: Smoothly fly to Steps 1–5
   - `t`: Toggle 3D pointer tilt
-  - `f`: Toggle post-processing (Depth of Field, Datamosh, Bloom, Chromatic Aberration, CRT Scanline & Vignette)
-  - `r`: Reset diamond spin and lighting controls
-- **Deterministic Cut Inspection (`?p=<0..1>`)**: Lock any exact moment in dev:
-  - `?p=0.04` — Step 1 macro points (`points.py`)
-  - `?p=0.21` — Cut 1 → 2 Z-punch (`SHAPE`) & datamosh smear
-  - `?p=0.32` — Step 2 connecting triangles (`shape.js`)
-  - `?p=0.52` — Step 3 close-up pixel sweep (`fill.c`)
-  - `?p=0.71` — Cut 3 → 4 barrel-roll whip & warning stack
-  - `?p=0.80` — Step 4 swinging light (`light.py`)
-  - `?p=0.91` — Cut 4 → 5 dolly-zoom reveal (`DIAMOND`)
-  - `?p=0.98` — Step 5 interactive diamond finale (`show.js`)
+  - `f`: Toggle Bloom & Vignette post-processing
+  - `r`: Reset diamond spin and light angle
+- **Deterministic Cut Inspection (`?p=<0..1>`)**:
+  - `?p=0.04` — Step 1 spiral points & reticle rings (`points.py`)
+  - `?p=0.32` — Step 2 shooting 30 edge beams & gyro rings (`lines.js`)
+  - `?p=0.57` — Step 3 exploded 20-plate crystal slam (`faces.c`)
+  - `?p=0.80` — Step 4 swinging light & inner diamond core (`light.py`)
+  - `?p=0.98` — Step 5 interactive diamond finale (`diamond.js`)
 
 ## Tech Stack
 
