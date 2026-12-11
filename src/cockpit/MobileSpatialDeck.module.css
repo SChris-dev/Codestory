@@ -1,0 +1,119 @@
+.mobileDeck {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--hud-bottom-h) + 10px);
+  z-index: 35;
+  display: none;
+  flex-direction: column;
+  max-height: 41vh;
+  background: var(--surface-1);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-dim);
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+@media (max-width: 1023px) {
+  .mobileDeck {
+    display: flex;
+  }
+}
+
+.deckHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(5, 8, 15, 0.92);
+  border-bottom: 1px solid var(--border-dim);
+  font-size: 0.66rem;
+}
+
+.deckTitle {
+  color: var(--cyan);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabGroup {
+  display: flex;
+  gap: 4px;
+}
+
+.tabBtn {
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  color: var(--void);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.deckBody {
+  padding: 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mobileHeadline {
+  margin: 0 0 6px;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.mobileCopy {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: #dbe4f3;
+}
+
+.bufferPre {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.48;
+  color: var(--amber);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.uniformStrip {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.chip {
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(8, 12, 22, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.chipActive {
+  color: var(--void);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}

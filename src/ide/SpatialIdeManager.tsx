@@ -1,4 +1,5 @@
-import type { RefObject } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
+import { subscribeSettings, uiSettings } from '../engine/sceneState';
 import { LaserTraceLines } from '../scene/LaserTraceLines';
 import { HexBufferSplit } from './HexBufferSplit';
 import { LiveShaderSplit } from './LiveShaderSplit';
@@ -11,6 +12,24 @@ interface SpatialIdeManagerProps {
 }
 
 export function SpatialIdeManager({ portalRef }: SpatialIdeManagerProps) {
+  const [compact, setCompact] = useState(() => uiSettings.isCompactViewport);
+
+  useEffect(() => {
+    return subscribeSettings(() => {
+      setCompact(uiSettings.isCompactViewport);
+    });
+  }, []);
+
+  // On compact viewports (<1024px), MobileSpatialDeck docks cleanly in the lower sheet
+  // so 3D DOM panes never crowd or overlap the 3D icosahedron in the upper 56% viewport.
+  if (compact) {
+    return (
+      <group>
+        <LaserTraceLines />
+      </group>
+    );
+  }
+
   return (
     <group>
       <HexBufferSplit portalRef={portalRef} />
